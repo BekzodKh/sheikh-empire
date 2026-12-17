@@ -16,6 +16,8 @@ function saveAudioPrefs() {
 
 // Браузер разрешает звук только после действия игрока — включаем при первом клике или клавише
 function audioInit() {
+  // на паузе звук должен молчать — клик по экрану его не включает
+  if (typeof game !== 'undefined' && game.paused) return;
   if (sound.ctx) { if (sound.ctx.state === 'suspended') sound.ctx.resume().catch(() => {}); return; }
   try {
     const AC = window.AudioContext || window.webkitAudioContext;

@@ -66,6 +66,8 @@ const KEYMAP = {
 addEventListener('keydown', e => {
   if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
   if (e.key === 'Shift') keys.add('run');
+  if (e.code === 'KeyP' && !e.repeat) { togglePause(); return; }
+  if (finale.active) { if (e.key === 'Escape') closeFinale(); return; }
   if (e.key === 'Escape' && game.mode === 'home') { if (ui.buildType) ui.buildType = null; else ui.selected = null; renderPanel(true); renderBuildBar(true); }
 });
 addEventListener('keyup', e => {
@@ -225,6 +227,7 @@ canvas.addEventListener('mouseleave', () => { if (!mouse.touch) mouse.inside = f
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
+  if (finale.active) return;            // во время финала карта не нажимается
   readMouse(e);
   if (game.mode === 'battle') {
     if (e.button === 0) { mouse.down = true; battleClick(); }
@@ -319,13 +322,9 @@ function drawBrokenDerrick(b, px, py, t) {
   }
 }
 
-function pixelText(text, x, y, color) {
-  ctx.font = 'bold 8px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#000';
-  ctx.fillText(text, x + 1, y + 1);
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+// надпись на карте — рисуется чётким шрифтом в слое TXT (js/textlayer.js)
+function pixelText(text, x, y, color, alpha = 1) {
+  TXT.text(text, x, y, { size: 7, color, alpha, minPx: 12 });
 }
 
 function drawOverlays(t) {
@@ -372,11 +371,7 @@ function drawOverlays(t) {
     ctx.globalAlpha = 1;
   }
   drawTutorialArrow(t);
-  for (const f of floaters) {
-    ctx.globalAlpha = Math.min(1, f.life);
-    pixelText(f.text, f.x, f.y, f.color);
-    ctx.globalAlpha = 1;
-  }
+  for (const f of floaters) pixelText(f.text, f.x, f.y, f.color, Math.min(1, f.life));
 }
 
 function draw(t) {
@@ -406,31 +401,61 @@ function draw(t) {
   canvas.style.cursor = ui.buildType ? 'crosshair' : hover ? 'pointer' : 'default';
 }
 
+// ===== Пауза =====
+// Игра замирает целиком: экономика, набеги, бой, музыка и звуки
+function togglePause(force) {
+  const on = force == null ? !game.paused : force;
+  if (on === !!game.paused) return;
+  game.paused = on;
+  if (on) {
+    game.pausedAt = performance.now() / 1000;
+    keys.clear();
+    if (sound.ctx && sound.ctx.state === 'running') sound.ctx.suspend().catch(() => {});
+  } else {
+    last = performance.now();
+    if (sound.ctx) sound.ctx.resume().catch(() => {});
+  }
+  document.body.classList.toggle('paused', on);
+  $('pauseScreen').hidden = !on;
+  $('btnFinalePreview').hidden = !finaleUnlocked();
+  renderHUD(true);
+}
+
 // ===== Цикл =====
 let last = performance.now(), saveT = 0;
 function loop(now) {
   const realDt = Math.min((now - last) / 1000, 60);
   last = now;
   const dt = Math.min(realDt, 0.05);
-  economyUpdate(realDt);
-  if (game.mode === 'battle') {
-    battleUpdate(dt);
+  if (finale.active) {
+    // музыкальная сцена финала: игра стоит, пока шейх поёт
+    if (!game.paused) finaleUpdate(dt);
+    drawFinale();
+  } else if (game.paused) {
+    if (game.mode === 'battle') drawBattle(game.pausedAt); else draw(game.pausedAt);
   } else {
-    tutorialUpdate();
-    updatePlayer(dt);
-    raidTick(dt);
-    if (!raid.active) updateUnits(dt);
+    economyUpdate(realDt);
+    if (game.mode === 'battle') {
+      battleUpdate(dt);
+    } else {
+      tutorialUpdate();
+      updatePlayer(dt);
+      raidTick(dt);
+      if (!raid.active) updateUnits(dt);
+    }
+    updateFx(dt);
+    updateEffects(dt);
+    updateSpeech(dt);
+    updateNarrator(dt);
+    updateSheikhHint(dt);
+    for (const f of floaters) { f.y -= 14 * dt; f.life -= dt; }
+    while (floaters.length && floaters[0].life <= 0) floaters.shift();
+    if (game.mode === 'battle') drawBattle(now / 1000); else draw(now / 1000);
+    checkFinale();
   }
-  updateFx(dt);
-  updateEffects(dt);
-  updateSpeech(dt);
-  updateNarrator(dt);
-  updateSheikhHint(dt);
-  for (const f of floaters) { f.y -= 14 * dt; f.life -= dt; }
-  while (floaters.length && floaters[0].life <= 0) floaters.shift();
-  if (game.mode === 'battle') drawBattle(now / 1000); else draw(now / 1000);
+  TXT.flush();
   renderHUD();
-  drawNarrators(now / 1000);
+  if (!game.paused) drawNarrators(now / 1000);
   saveT += realDt;
   if (saveT > 3) { saveGame(); saveT = 0; }
   requestAnimationFrame(loop);
@@ -439,6 +464,7 @@ function loop(now) {
 // ===== Старт =====
 initWorld();
 if (!loadGame()) newGame();
+TXT.init();
 initUI();
 ensureExchangeFunds();
 initTutorial();

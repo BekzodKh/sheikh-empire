@@ -268,3 +268,46 @@ body.mobile .tcard button { min-height: 40px; }
 body.mobile .tbar { font-size: 12px; padding: 6px 8px; gap: 6px; }
 /* стоя подсказка обучения — над строительной панелью, чтобы не закрывать карту */
 body.m-portrait .tbar { position: fixed; left: 6px; right: 6px; bottom: calc(var(--bar-h, 80px) + 10px); z-index: 55; }
+
+/* ===== Чёткий текст поверх карты ===== */
+#textLayer { position: absolute; pointer-events: none; image-rendering: auto; }
+
+/* ===== Пауза ===== */
+#pauseScreen {
+  position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+  background: rgba(14, 8, 20, 0.62); backdrop-filter: blur(2px);
+}
+#pauseScreen[hidden] { display: none; }
+.pause-card {
+  background: var(--panel); border: 4px solid var(--gold); padding: 18px 26px; text-align: center;
+  box-shadow: 0 10px 40px #000c; min-width: 240px;
+}
+.pause-card h2 { margin: 0 0 6px; color: var(--gold); font-size: 30px; letter-spacing: 4px; text-transform: uppercase; }
+.pause-card p { margin: 6px 0 12px; color: var(--muted); }
+.pause-card .pause-hint { font-size: 12px; margin: 10px 0 0; }
+.pause-card button { font-size: 15px; padding: 9px 12px; }
+button.res.tog.pausebtn { color: var(--gold); }
+button.res.tog.pausebtn.on { background: var(--gold); color: #2a1a08; }
+body.mobile .pause-card { padding: 14px 16px; min-width: 0; width: 86%; }
+body.mobile .pause-card h2 { font-size: 22px; }
+
+/* ===== Финал-мюзикл ===== */
+#finaleUI { position: absolute; inset: 0; z-index: 45; pointer-events: none; }
+#finaleUI[hidden] { display: none; }
+#finaleUI button { pointer-events: auto; }
+.finale-skip { position: absolute; top: 8px; right: 8px; margin: 0; opacity: 0.75; font-size: 12px; }
+.finale-skip:hover { opacity: 1; }
+.finale-card {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -30%); pointer-events: auto;
+  background: rgba(42, 31, 20, 0.94); border: 4px solid var(--gold); padding: 14px 20px; text-align: center;
+  box-shadow: 0 10px 40px #000c; max-width: 86%; width: 380px; animation: finIn .6s ease-out;
+}
+.finale-card h2 { margin: 0 0 6px; color: var(--gold); font-size: 22px; }
+.finale-card p { margin: 4px 0 10px; line-height: 1.4; }
+.finale-card .tbtns { justify-content: center; }
+@keyframes finIn { from { opacity: 0; transform: translate(-50%, -20%); } }
+body.finale #tutorial, body.finale #overlay, body.finale #alert, body.finale #toasts { display: none !important; }
+body.finale #game { cursor: default; }
+body.finale #buildbar, body.finale #panelWrap { pointer-events: none; filter: brightness(0.45) saturate(0.6); transition: filter .4s; }
+body.mobile .finale-card h2 { font-size: 17px; }
+.pause-card button[hidden] { display: none; }

@@ -49,6 +49,9 @@ function initUI() {
   $('panel').addEventListener('pointerdown', onAction);
   $('buildbar').addEventListener('pointerdown', onAction);
   $('overlay').addEventListener('pointerdown', onAction);
+  $('btnPause').addEventListener('click', () => togglePause());
+  $('btnResume').addEventListener('click', () => togglePause(false));
+  $('btnFinalePreview').addEventListener('click', () => { togglePause(false); if (finaleUnlocked()) startFinale(true); });
   $('btnSound').addEventListener('click', () => { toggleSound(); sfx('click'); });
   $('btnMusic').addEventListener('click', () => { toggleMusic(); sfx('click'); });
   setInterval(() => { renderPanel(); renderBuildBar(); renderOverlay(); }, 250);
@@ -98,6 +101,7 @@ function onAction(e) {
     case 'deploy':  battle.selected = arg; break;
     case 'retreat': endBattle('retreat'); break;
     case 'home':    leaveBattle(); break;
+    case 'finale':  startFinale(true); break;
     case 'reset':
       // подтверждение вторым нажатием (системный confirm() в некоторых окнах заблокирован)
       if (ui.resetArmed && Date.now() - ui.resetArmed < 4000) { resetGame(); ui.selected = null; ui.resetArmed = 0; toast('Новая игра началась'); }
@@ -120,6 +124,8 @@ function renderHUD() {
   setText('priceText', `$${S.price.toFixed(1)} ${tr >= 0 ? '▲' : '▼'}`);
   $('priceText').className = tr >= 0 ? 'up' : 'down';
   setText('armyText', `${armyUsed()} / ${armyCap()}`);
+  setText('btnPause', game.paused ? '▶ Играть' : '⏸ Пауза');
+  $('btnPause').classList.toggle('on', !!game.paused);
   setText('btnSound', sound.on ? 'Звук: вкл' : 'Звук: выкл');
   setText('btnMusic', sound.music ? 'Музыка: вкл' : 'Музыка: выкл');
   $('btnSound').classList.toggle('off', !sound.on);
@@ -218,6 +224,7 @@ function homeHTML() {
     <ul class="stats"><li>Следующий набег: ${next}</li><li>Отбито набегов: ${S.war.defended}</li></ul>
     <button class="wide" data-act="warmap" ${warReason() ? 'disabled' : ''}>Карта походов</button>
     <p class="tip">Нажми на песок или WASD — ходить. Подойди к вышке, чтобы собрать нефть. Клик по зданию — управление им.</p>
+    ${finaleUnlocked() ? '<button class="wide ghost" data-act="finale" title="Посмотреть финальную песню шейха ещё раз">🎬 Смотреть финал</button>' : ''}
     <button class="danger small" data-act="reset">Начать заново</button>`;
   return h;
 }

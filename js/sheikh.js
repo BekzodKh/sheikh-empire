@@ -106,24 +106,8 @@ function updateSpeech(dt) { if (speech.time > 0) speech.time -= dt; }
 // Облачко с репликой над шейхом
 function drawSpeech() {
   if (speech.time <= 0) return;
-  const a = Math.min(1, speech.time / 0.3);
-  ctx.globalAlpha = a;
-  ctx.font = 'bold 8px monospace';
-  const w = Math.ceil(ctx.measureText(speech.text).width) + 10, h = 13;
   const cx = player.x + HB.w / 2;
-  let x = Math.round(cx - w / 2), y = Math.round(player.y - 40);
-  x = Math.max(2, Math.min(W - w - 2, x)); y = Math.max(2, y);
-  bctx = ctx;
-  R(x - 1, y - 1, w + 2, h + 2, '#2a1e1a');
-  R(x, y, w, h, '#fff8e6');
-  // хвостик к голове
-  const tx = Math.round(Math.max(x + 4, Math.min(x + w - 6, cx - 2)));
-  R(tx, y + h, 4, 1, '#fff8e6'); R(tx + 1, y + h + 1, 2, 1, '#fff8e6'); R(tx + 1, y + h + 2, 1, 1, '#2a1e1a');
-  R(tx - 1, y + h, 1, 1, '#2a1e1a'); R(tx + 4, y + h, 1, 1, '#2a1e1a'); R(tx, y + h + 1, 1, 1, '#2a1e1a'); R(tx + 3, y + h + 1, 1, 1, '#2a1e1a');
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#2a1e1a';
-  ctx.fillText(speech.text, x + w / 2, y + 10);
-  ctx.globalAlpha = 1;
+  TXT.bubble(speech.text, cx, player.y - 24, { size: 7, alpha: Math.min(1, speech.time / 0.3), minPx: 13 });
 }
 
 // Попал ли клик по шейху
