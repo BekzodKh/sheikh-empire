@@ -25,8 +25,9 @@ function fit() {
   const bar = document.getElementById('buildbar').offsetHeight;
   let aw, ah;
   if (!mobile) {
-    aw = vw - document.getElementById('panelWrap').offsetWidth - 64;
-    ah = vh - top - bar - 60;
+    // поля страницы (40px по бокам, 28px сверху и снизу), промежутки 18px, рамка карты 8px
+    aw = vw - document.getElementById('panelWrap').offsetWidth - 80 - 18 - 8;
+    ah = vh - top - bar - 56 - 36 - 8;
   } else if (landscape) {
     aw = vw - 250 - 30;                  // справа панель 250px
     ah = vh - top - bar - 26;
@@ -40,6 +41,7 @@ function fit() {
   canvas.style.width = W * s + 'px';
   canvas.style.height = H * s + 'px';
   document.body.style.setProperty('--bar-h', bar + 'px');
+  document.body.style.setProperty('--stage-h', H * s + 8 + 'px');   // боковая панель по высоте карты
 }
 
 // ===== Шейх =====
@@ -208,31 +210,54 @@ function updateUnits(dt) {
 }
 
 // ===== Мышь =====
-const mouse = { x: -1, y: -1, inside: false, down: false };
+const mouse = { x: -1, y: -1, inside: false, down: false, touch: false };
+// стройка пальцем: палец двигает «призрак» здания, здание ставится, когда палец отпущен
+const drag = { id: null };
 function readMouse(e) {
   const r = canvas.getBoundingClientRect();
-  mouse.x = (e.clientX - r.left) * W / r.width;
-  mouse.y = (e.clientY - r.top) * H / r.height;
+  mouse.x = Math.max(0, Math.min(W - 0.01, (e.clientX - r.left) * W / r.width));
+  mouse.y = Math.max(0, Math.min(H - 0.01, (e.clientY - r.top) * H / r.height));
   mouse.inside = true;
+  mouse.touch = e.pointerType === 'touch' || e.pointerType === 'pen';
 }
 canvas.addEventListener('mousemove', readMouse);
-canvas.addEventListener('mouseleave', () => { mouse.inside = false; });
+canvas.addEventListener('mouseleave', () => { if (!mouse.touch) mouse.inside = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
   readMouse(e);
   if (game.mode === 'battle') {
     if (e.button === 0) { mouse.down = true; battleClick(); }
     return;
   }
   if (e.button === 2) { ui.buildType = null; renderPanel(true); renderBuildBar(true); return; }
+  if (ui.buildType && mouse.touch) {
+    drag.id = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    return;
+  }
   handleClick();
 });
-canvas.addEventListener('pointermove', readMouse);
+canvas.addEventListener('pointermove', e => {
+  if (drag.id !== null && e.pointerId !== drag.id) return;
+  readMouse(e);
+});
+function endDrag(e, place) {
+  if (drag.id === null || e.pointerId !== drag.id) return;
+  drag.id = null;
+  if (place && ui.buildType) { readMouse(e); handleClick(); }
+}
+canvas.addEventListener('pointerup', e => endDrag(e, true));
+canvas.addEventListener('pointercancel', e => endDrag(e, false));
 addEventListener('pointerup', () => { mouse.down = false; });
+// страховка для мобильных браузеров: касание карты никогда не листает страницу
+['touchstart', 'touchmove'].forEach(t => canvas.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
 function ghostPos() {
   const T = BUILDINGS[ui.buildType];
-  return { x: Math.round(mouse.x / TILE - T.w / 2), y: Math.round(mouse.y / TILE - T.h / 2) };
+  // под пальцем здание не видно, поэтому на телефоне призрак чуть выше точки касания
+  const lift = mouse.touch ? TILE * 1.5 + T.h * TILE / 2 : 0;
+  return { x: Math.round(mouse.x / TILE - T.w / 2), y: Math.round((mouse.y - lift) / TILE - T.h / 2) };
 }
 function hasBubble(b) { return b.type === 'derrick' && b.state !== 'building' && !b.broken && b.buffer >= 5; }
 function bubbleRect(b) { return { x: (b.x + 1) * TILE - 6, y: b.y * TILE - 13, w: 12, h: 14 }; }
