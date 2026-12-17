@@ -5,3 +5,6 @@ images/reference/
 release/
 
 .DS_Store
+
+# Записи финала (большие файлы, не для сайта)
+video/

@@ -1,5 +1,7 @@
 // Звук: все эффекты синтезируются Web Audio — без звуковых файлов.
-// Музыка — генеративная мелодия в восточном ладу хиджаз с ритмом дарбуки.
+// Музыка — чиптюн как на старых приставках: две написанные восточные темы
+// в ладу хиджаз (спокойная для базы и боевая для набегов и походов).
+// Четыре «канала»: импульсная мелодия, тихое арпеджио, треугольный бас и шумовые барабаны.
 
 const sound = { ctx: null, master: null, sfxBus: null, musicBus: null, noiseBuf: null,
   on: true, music: true, last: {}, nextBeat: 0, step: 0, note: 0, timer: null };
@@ -112,29 +114,135 @@ function sfx(name) {
   }
 }
 
-// ===== Музыка: хиджаз от ре =====
-const HIJAZ = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 523.25, 587.33];
-const DARBUKA = ['D', '', 'T', '', 'T', 'D', 'T', '']; // D — «дум», T — «тек»
+// ===== Музыка: чиптюн в ладу хиджаз от ре =====
+// Ноты — полутоны от ре (0 = D, 1 = Eb, 4 = F#, 5 = G, 7 = A, 8 = Bb, 10 = C, 12 = D выше).
+// Мелодия — пары [нота, длительность в восьмых], null — пауза. В каждом такте 8 восьмых.
+const SONGS = {
+  home: {
+    bpm: 100, lead: 587.33, bass: 73.42, leadVol: 0.05, duty: 0.25,
+    melody: [
+      [7, 2], [8, 1], [7, 1], [5, 1], [4, 1], [5, 2],
+      [4, 1], [1, 1], [0, 4], [null, 2],
+      [0, 1], [1, 1], [4, 1], [5, 1], [7, 2], [8, 1], [10, 1],
+      [8, 1], [7, 1], [8, 1], [7, 1], [5, 4],
+      [7, 2], [8, 1], [7, 1], [5, 1], [4, 1], [5, 2],
+      [4, 1], [5, 1], [7, 1], [8, 1], [7, 4],
+      [10, 1], [8, 1], [7, 1], [5, 1], [4, 1], [5, 1], [4, 1], [1, 1],
+      [0, 6], [null, 2],
+      [12, 2], [13, 1], [12, 1], [10, 2], [8, 2],
+      [10, 1], [8, 1], [7, 4], [null, 2],
+      [8, 1], [10, 1], [12, 2], [10, 1], [8, 1], [7, 2],
+      [5, 1], [7, 1], [8, 1], [7, 1], [4, 4],
+      [12, 2], [13, 1], [12, 1], [10, 2], [8, 2],
+      [7, 1], [8, 1], [10, 1], [8, 1], [7, 2], [5, 2],
+      [4, 1], [5, 1], [7, 1], [5, 1], [4, 1], [1, 1], [4, 1], [1, 1],
+      [0, 4], [null, 4],
+    ],
+    roots: [0, 0, 5, 0, 0, 5, -2, 0, 5, 1, 5, 0, 5, 1, 0, 0],
+    bassPat: [0, null, 0, 12, null, 0, 12, 0],          // смещения от корня аккорда
+    drums: ['D', '', 'T', 'T', 'D', '', 'T', ''],        // дарбука: «дум» и «тек»
+  },
+  battle: {
+    bpm: 144, lead: 587.33, bass: 73.42, leadVol: 0.045, duty: 0.5,
+    melody: [
+      [7, 2], [7, 1], [8, 1], [7, 2], [5, 1], [4, 1],
+      [5, 2], [4, 1], [1, 1], [0, 4],
+      [12, 2], [12, 1], [13, 1], [12, 2], [10, 1], [8, 1],
+      [10, 1], [8, 1], [7, 1], [8, 1], [7, 4],
+      [7, 1], [8, 1], [10, 1], [12, 1], [13, 2], [12, 2],
+      [10, 1], [12, 1], [10, 1], [8, 1], [7, 4],
+      [8, 1], [7, 1], [5, 1], [4, 1], [5, 1], [4, 1], [1, 1], [4, 1],
+      [0, 4], [0, 1], [1, 1], [4, 1], [7, 1],
+    ],
+    roots: [0, 0, 5, 0, 1, 5, 0, 0],
+    bassPat: [0, 0, 12, 0, 1, 0, 12, 1],
+    drums: ['K', 'H', 'S', 'H', 'K', 'K', 'S', 'H'],    // бочка, хэт, малый
+  },
+};
+// аккорды для арпеджио: ступени от корня в ладу
+const CHORD = { 0: [0, 4, 7], 5: [0, 3, 7], 1: [0, 4, 7], '-2': [0, 3, 7] };
+
+// разворачиваем мелодию в сетку восьмых: на каждой восьмой — начало ноты или ничего
+function songGrid(song) {
+  const grid = [];
+  for (const [n, len] of song.melody) { grid.push({ n, len }); for (let i = 1; i < len; i++) grid.push(null); }
+  song.grid = grid;
+  return grid;
+}
+
+const pulseWaves = {};
+function pulseWave(c, duty) {
+  if (pulseWaves[duty]) return pulseWaves[duty];
+  const N = 32, re = new Float32Array(N), im = new Float32Array(N);
+  for (let k = 1; k < N; k++) im[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty);
+  return (pulseWaves[duty] = c.createPeriodicWave(re, im));
+}
+
+// одна чиптюн-нота: ровный звук без «оркестровых» затуханий, короткий хвост
+function chip(c, f, at, dur, vol, o = {}) {
+  const osc = c.createOscillator(), g = c.createGain();
+  if (o.wave) osc.setPeriodicWave(o.wave); else osc.type = o.type || 'square';
+  osc.frequency.setValueAtTime(f, at);
+  if (o.vib) {   // лёгкое восточное вибрато на длинных нотах
+    const lfo = c.createOscillator(), lg = c.createGain();
+    lfo.frequency.value = 6; lg.gain.setValueAtTime(0, at); lg.gain.linearRampToValueAtTime(f * 0.012, at + Math.min(0.4, dur));
+    lfo.connect(lg); lg.connect(osc.frequency); lfo.start(at); lfo.stop(at + dur + 0.05);
+  }
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.008);
+  g.gain.setValueAtTime(vol * (o.decay || 0.8), at + dur * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  osc.connect(g); g.connect(sound.musicBus);
+  osc.start(at); osc.stop(at + dur + 0.05);
+}
+function chipNoise(c, at, dur, vol, freq, type) {
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = sound.noiseBuf; f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(f); f.connect(g); g.connect(sound.musicBus);
+  src.start(at, Math.random() * 0.5); src.stop(at + dur + 0.05);
+}
+
+const semiHz = (base, s) => base * Math.pow(2, s / 12);
+
+function playEighth(c, song, step, at) {
+  const e = 60 / song.bpm / 2;                     // длительность восьмой
+  const grid = song.grid || songGrid(song);
+  const i = step % grid.length, bar = Math.floor(i / 8) % song.roots.length, pos = i % 8;
+  const root = song.roots[bar];
+  // мелодия
+  const m = grid[i];
+  if (m && m.n != null) chip(c, semiHz(song.lead, m.n), at, m.len * e * 0.95, song.leadVol,
+    { wave: pulseWave(c, song.duty), vib: m.len >= 3 });
+  // бас
+  const b = song.bassPat[pos];
+  if (b != null) chip(c, semiHz(song.bass, root + b), at, e * 0.9, 0.11, { type: 'triangle', decay: 0.9 });
+  // арпеджио: быстрые шестнадцатые по аккорду, очень тихо
+  const ch = CHORD[root] || CHORD[0];
+  for (let h = 0; h < 2; h++) {
+    const tone2 = ch[(pos * 2 + h) % 3];
+    chip(c, semiHz(song.lead / 2, root + tone2), at + h * e / 2, e / 2 * 0.8, 0.014, { wave: pulseWave(c, 0.125) });
+  }
+  // барабаны
+  const d = song.drums[pos];
+  if (d === 'D') { chipNoise(c, at, 0.14, 0.3, 200, 'lowpass'); chip(c, 110, at, 0.1, 0.12, { type: 'triangle' }); }
+  if (d === 'T') chipNoise(c, at, 0.04, 0.09, 3000, 'highpass');
+  if (d === 'K') { chip(c, 120, at, 0.1, 0.18, { type: 'triangle' }); chipNoise(c, at, 0.06, 0.15, 300, 'lowpass'); }
+  if (d === 'S') chipNoise(c, at, 0.12, 0.16, 1500, 'bandpass');
+  if (d === 'H') chipNoise(c, at, 0.03, 0.06, 6000, 'highpass');
+}
 
 function musicTick() {
   const c = sound.ctx;
   if (!c || !sound.music || c.state !== 'running') { if (c) sound.nextBeat = c.currentTime + 0.1; return; }
   const tense = (typeof raid !== 'undefined' && raid.active) || (typeof game !== 'undefined' && game.mode === 'battle');
-  const beat = tense ? 0.19 : 0.27;
-  while (sound.nextBeat < c.currentTime + 0.25) {
-    const d = sound.nextBeat - c.currentTime;
-    const s = sound.step % 8;
-    const bus = sound.musicBus;
-    if (DARBUKA[s] === 'D') noise(0.16, { freq: 180, vol: 0.35, delay: d, bus });
-    if (DARBUKA[s] === 'T') noise(0.05, { filter: 'highpass', freq: 2500, vol: 0.12, delay: d, bus });
-    if (s === 0) tone(HIJAZ[0] / 4, beat * 7, { type: 'triangle', vol: 0.12, delay: d, bus, attack: 0.05 });
-    // мелодия: случайное блуждание по ладу, иногда пауза
-    if (Math.random() < (tense ? 0.75 : 0.6)) {
-      sound.note = Math.max(0, Math.min(HIJAZ.length - 1, sound.note + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]));
-      const f = HIJAZ[sound.note] * (tense ? 1 : 0.5) * 2;
-      tone(f, beat * 1.6, { type: tense ? 'square' : 'triangle', vol: tense ? 0.035 : 0.06, delay: d, bus, attack: 0.02 });
-    }
+  const name = tense ? 'battle' : 'home';
+  if (sound.song !== name) { sound.song = name; sound.step = 0; }   // новая тема начинается с начала
+  const song = SONGS[name];
+  if (sound.nextBeat < c.currentTime) sound.nextBeat = c.currentTime + 0.05;
+  while (sound.nextBeat < c.currentTime + 0.3) {
+    playEighth(c, song, sound.step, sound.nextBeat);
     sound.step++;
-    sound.nextBeat += beat;
+    sound.nextBeat += 60 / song.bpm / 2;
   }
 }
