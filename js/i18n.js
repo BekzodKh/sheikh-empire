@@ -78,6 +78,7 @@ function setLang(next) {
   refreshUI();
   renderTutorial();
   if (finale.active && finale.ended) showFinaleUI('end');
+  renderMiniUI();
 }
 
 // Кнопка языка с выпадающим списком

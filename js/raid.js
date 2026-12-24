@@ -213,6 +213,7 @@ function endRaid() {
   let msg;
   if (repelled) {
     S.war.defended++;
+    if (raid.faction === 'burger') S.mini.landingBeaten = true;   // открывает Кетчуп-тир
     msg = L`🛡 Набег отбит! Побеждено ${foeWord()}: ${raid.killed}, награда $${fmt(raid.bounty)}`;
   } else if (!damage) {
     msg = L`${foeWho()} ничего не нашли и ушли. Набег не засчитан как отбитый — их никто не остановил`;

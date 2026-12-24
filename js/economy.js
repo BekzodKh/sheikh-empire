@@ -11,7 +11,7 @@ function newGame() {
     usd: 1500, oil: 0, price: 72, history: [], marketT: 0,
     buildings: [], units: [], stats: { sold: 0, trained: 0, pumped: 0 }, goals: [],
     nextId: 1, lastSave: Date.now(), tutorial: 0, metSheikh: false,
-    war: newWar(), era: 0, helpers: newHelpers(), foreign: newForeign(), boosts: {},
+    war: newWar(), era: 0, helpers: newHelpers(), foreign: newForeign(), boosts: {}, mini: newMini(),
   };
   TARGETS.length = BASE_TARGETS; ensureTargets();
   for (let i = 0; i < 80; i++) marketStep(true);
@@ -267,6 +267,7 @@ function economyUpdate(dt, offline) {
     helpersTick(dt);
     foreignTick(dt);
     eraTick();
+    miniTick();
   }
   // задания
   GOALS.forEach((g, i) => {
@@ -303,6 +304,7 @@ function loadGame() {
     S.helpers = Object.assign(newHelpers(), S.helpers || {});
     S.foreign = Object.assign(newForeign(), S.foreign || {});
     S.boosts = S.boosts || {};
+    S.mini = Object.assign(newMini(), S.mini || {});
     S.war = Object.assign(newWar(), S.war || {});
     // старые сохранения: без биржи — показать обучение, с биржей — нет
     if (S.metSheikh === undefined) S.metSheikh = false;

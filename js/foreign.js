@@ -68,7 +68,7 @@ function foreignTick(dt) {
   f.next -= dt;
   if (f.next > 0) return;
   f.next = nextForeign();
-  const pool = Object.keys(FOREIGN_EVENTS).filter(k => k !== 'hello' && k !== f.last && !(f.peace > 0 && k === 'ultimatum'));
+  const pool = Object.keys(FOREIGN_EVENTS).filter(k => k !== 'hello' && k !== f.last && !(f.peace > 0 && (k === 'ultimatum' || k === 'sanctions')));   // в мирное время не угрожают
   openForeign(pool[Math.floor(Math.random() * pool.length)]);
 }
 function nextForeign() { return FOREIGN_GAP[0] + Math.random() * (FOREIGN_GAP[1] - FOREIGN_GAP[0]); }

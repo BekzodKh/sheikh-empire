@@ -52,6 +52,11 @@ function makeIcons() {
   ui.icons.broker = face('#2a2a35', '#14141c', () => { R(3, 6, 3, 2, '#7cc4f2'); R(8, 6, 3, 2, '#7cc4f2'); R(6, 6, 2, 1, '#111'); R(6, 11, 2, 2, '#c4302b'); });
   ui.icons.general = face('#3f7d3a', '#2c5a29', () => { R(6, 3, 2, 2, '#ffd84a'); R(4, 11, 2, 1, '#ffd84a'); });
 
+  // мини-игры: голова верблюда и бутылка кетчупа
+  const mi = (w, h, f) => outlined(w, h, f).toDataURL();
+  ui.icons.race = mi(16, 16, () => { R(5, 8, 4, 7, '#d8a860'); R(5, 3, 7, 5, '#d8a860'); R(11, 5, 3, 3, '#b07f42'); R(5, 1, 2, 2, '#b07f42'); R(9, 4, 1, 2, '#1a1010'); R(3, 12, 7, 3, '#c8322a'); R(3, 12, 7, 1, '#ffd84a'); });
+  ui.icons.ketchup = mi(16, 16, () => { R(7, 1, 2, 3, '#fff'); R(6, 4, 4, 2, '#d92a1a'); R(4, 6, 8, 9, '#d92a1a'); R(5, 7, 1, 7, '#ff6a4a'); R(4, 9, 8, 3, '#fff'); R(7, 10, 2, 1, '#3aa85a'); });
+
   let c = makeCanvas(10, 12); bctx = c.getContext('2d');
   R(1, 0, 8, 12, '#1a1a1a'); R(2, 1, 6, 10, '#3a3a48'); R(2, 3, 6, 1, '#e8b23a'); R(2, 8, 6, 1, '#e8b23a'); R(3, 1, 1, 10, '#5a5a70');
   ui.icons.oil = c.toDataURL();
@@ -93,6 +98,7 @@ function renderOverlay(force) {
   else if (ui.overlay === 'era') html = eraHTML();
   else if (ui.overlay === 'event') html = eventHTML();
   else if (ui.overlay === 'offline') html = offlineHTML();
+  else if (ui.overlay === 'mini') html = miniHTML();
   if (force || html !== ui.lastOverlay) {
     // окно перерисовывается (таймеры, деньги) — сохраняем прокрутку, чтобы она не прыгала наверх
     const old = $('overlay').querySelector('.tcard');
@@ -131,6 +137,8 @@ function onAction(e) {
     case 'home':    leaveBattle(); break;
     case 'finale':  startFinale(true); break;
     case 'hire':    hireHelper(arg); break;
+    case 'openmini': openMini(arg); break;
+    case 'mini':    startMini(arg); break;
     case 'answer':  answerForeign(arg); break;
     case 'broker':
       if (arg === 't') S.helpers.brokerOn = !S.helpers.brokerOn;
@@ -260,7 +268,7 @@ function homeHTML() {
   });
   const next = raid.active ? L('идёт прямо сейчас!')
     : raidsEnabled() ? L`примерно через ${Math.max(1, Math.ceil(S.war.raidNext / 60))} мин` : L('после обучения и постройки биржи');
-  h += `</ul>${S.tutorial === -1 ? helpersHTML() : ''}<h3>${L`Армия`}</h3>${armySummary()}
+  h += `</ul>${S.tutorial === -1 ? miniPanelHTML() + helpersHTML() : ''}<h3>${L`Армия`}</h3>${armySummary()}
     <ul class="stats">${S.units.length ? `<li>${L`Сила армии: ${fmt(armyStrength())}`}</li>` : ''}${foreignStatus()}<li>${L`Следующий набег: ${next}`}</li><li>${L`Отбито набегов: ${S.war.defended}`}</li></ul>
     <button class="wide" data-act="warmap" ${warReason() ? 'disabled' : ''}>${L`Карта походов`}</button>
     <p class="tip">${L`Нажми на песок или WASD — ходить. Подойди к вышке, чтобы собрать нефть. Клик по зданию — управление им.`}</p>

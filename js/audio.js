@@ -109,6 +109,9 @@ function sfx(name) {
     case 'horn':    tone(196, 0.45, { type: 'sawtooth', vol: 0.08, attack: 0.08 }); tone(262, 0.8, { type: 'sawtooth', vol: 0.08, attack: 0.08, delay: 0.5 }); break;
     case 'drums':   [0, 0.18, 0.36, 0.45].forEach(d => noise(0.18, { freq: 160, vol: 0.5, delay: d })); break;
     case 'deploy':  tone(620, 0.06, { type: 'triangle', slide: 300, vol: 0.07 }); break;
+    case 'jump':    tone(240, 0.16, { type: 'triangle', slide: 560, vol: 0.16 }); break;
+    case 'bonk':    tone(210, 0.14, { type: 'triangle', slide: 80, vol: 0.25 }); noise(0.08, { freq: 700, vol: 0.18 }); break;
+    case 'splat':   noise(0.12, { filter: 'bandpass', freq: 900, sweep: 250, vol: 0.28 }); tone(380, 0.09, { type: 'sine', slide: 130, vol: 0.12 }); break;
     case 'victory': notes([523, 659, 784, 1047], 0.11, { vol: 0.09, dur: 0.16 }); notes([784, 1047], 0.18, { vol: 0.09, dur: 0.5, delay: 0.5 }); break;
     case 'defeat':  notes([392, 349, 311, 262], 0.2, { type: 'triangle', vol: 0.12, dur: 0.3 }); break;
   }

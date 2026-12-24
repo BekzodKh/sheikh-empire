@@ -261,6 +261,23 @@ const SONGS = {
     bassPat: [0, _, 12, _, 7, _, 12, _],
     drums: ['K', '', 'S', 'R', 'K', 'R', 'S', 'R'],
   },
+  // верблюжьи гонки: галоп, мелодия скачет и подбадривает
+  race: {
+    bpm: 156, lead: 587.33, bass: 73.42, leadVol: 0.042, duty: 0.25, harmony: true,
+    melody: [
+      [[7, 1], [7, 1], [8, 1], [7, 1], [5, 1], [7, 1], [8, 1], [10, 1]],
+      [[7, 2], [5, 1], [4, 1], [5, 2], [7, 2]],
+      [[8, 1], [8, 1], [10, 1], [8, 1], [7, 1], [8, 1], [10, 1], [12, 1]],
+      [[10, 2], [8, 1], [7, 1], [8, 4]],
+      [[12, 1], [12, 1], [13, 1], [12, 1], [10, 1], [12, 1], [10, 1], [8, 1]],
+      [[7, 1], [8, 1], [7, 1], [5, 1], [4, 2], [7, 2]],
+      [[8, 1], [7, 1], [5, 1], [4, 1], [5, 1], [4, 1], [1, 1], [4, 1]],
+      [[0, 2], [4, 1], [7, 1], [12, 2], [_, 2]],
+    ],
+    roots: [0, 0, 5, 5, 0, 0, 1, 0],
+    bassPat: [0, _, 0, 0, 7, _, 7, 7],
+    drums: ['D', '', 'T', 'T', 'D', '', 'T', 'T'],
+  },
   // соперники будущего: быстрый кибер-бой
   cyber: {
     bpm: 150, lead: 587.33, bass: 73.42, leadVol: 0.04, duty: 0.125, arp: 0.012, arpFast: true, bassFast: true,
@@ -290,6 +307,7 @@ function currentTheme() {
     if (t.id === 'capital') return { name: 'sultan', shift: 0 };
     return { name: t.era >= 3 ? 'cyber' : 'emir', shift: 0 };
   }
+  if (mini.active) return { name: mini.id === 'race' ? 'race' : 'burger', shift: 0 };
   if (raid.active) return { name: raid.faction === 'burger' ? 'burger' : 'raid', shift: 0 };
   // генерал Котлетсон входит под свой марш, перебежчик приходит тихо
   if (ui.overlay === 'event' && ui.event !== 'defector') return { name: 'burger', shift: 0 };

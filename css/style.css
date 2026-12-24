@@ -292,9 +292,9 @@ body.mobile .pause-card { padding: 14px 16px; min-width: 0; width: 86%; }
 body.mobile .pause-card h2 { font-size: 22px; }
 
 /* ===== Финал-мюзикл ===== */
-#finaleUI { position: absolute; inset: 0; z-index: 45; pointer-events: none; }
-#finaleUI[hidden] { display: none; }
-#finaleUI button { pointer-events: auto; }
+#finaleUI, #miniUI { position: absolute; inset: 0; z-index: 45; pointer-events: none; }
+#finaleUI[hidden], #miniUI[hidden] { display: none; }
+#finaleUI button, #miniUI button { pointer-events: auto; }
 .finale-skip { position: absolute; top: 8px; right: 8px; margin: 0; opacity: 0.75; font-size: 12px; }
 .finale-skip:hover { opacity: 1; }
 .finale-card {
@@ -350,3 +350,13 @@ body.mobile .finale-card h2 { font-size: 17px; }
 #langMenu button.on { color: #2a1a08; background: var(--gold); }
 /* на телефоне цена нефти без подписи — чтобы кнопка языка поместилась в ту же строку */
 body.m-portrait .res > span[data-i18n] { display: none; }
+
+/* ===== Мини-игры ===== */
+body.mini #tutorial, body.mini #overlay, body.mini #alert, body.mini #toasts { display: none !important; }
+body.mini #buildbar, body.mini #panelWrap { pointer-events: none; filter: brightness(0.45) saturate(0.6); transition: filter .4s; }
+/* итоги — по центру экрана: в маленькую карту они не помещаются */
+#miniUI .finale-card { position: fixed; transform: translate(-50%, -50%); max-height: 94dvh; overflow: auto; animation: none; }
+#miniUI .stats { text-align: left; }
+#miniUI .stats .up { color: var(--gold); }
+body.mobile #miniUI .finale-card { padding: 8px 12px; font-size: 12px; width: 300px; }
+body.mobile #miniUI .stats { margin: 2px 0 4px; }

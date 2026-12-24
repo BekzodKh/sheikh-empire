@@ -68,11 +68,13 @@ addEventListener('keydown', e => {
   if (e.key === 'Shift') keys.add('run');
   if (e.code === 'KeyP' && !e.repeat) { togglePause(); return; }
   if (finale.active) { if (e.key === 'Escape') closeFinale(); return; }
+  if (mini.active) { miniKey(e); return; }
   if (e.key === 'Escape' && game.mode === 'home') { if (ui.buildType) ui.buildType = null; else ui.selected = null; renderPanel(true); renderBuildBar(true); }
 });
 addEventListener('keyup', e => {
   if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]);
   if (e.key === 'Shift') keys.delete('run');
+  if (['Space', 'Enter', 'ArrowUp', 'KeyW'].includes(e.code)) miniRelease();
 });
 addEventListener('blur', () => keys.clear());
 
@@ -229,6 +231,7 @@ canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (finale.active) return;            // во время финала карта не нажимается
   readMouse(e);
+  if (mini.active) { if (e.button === 0) miniPress(); return; }
   if (game.mode === 'battle') {
     if (e.button === 0) { mouse.down = true; battleClick(); }
     return;
@@ -252,7 +255,7 @@ function endDrag(e, place) {
 }
 canvas.addEventListener('pointerup', e => endDrag(e, true));
 canvas.addEventListener('pointercancel', e => endDrag(e, false));
-addEventListener('pointerup', () => { mouse.down = false; });
+addEventListener('pointerup', () => { mouse.down = false; miniRelease(); });
 // страховка для мобильных браузеров: касание карты никогда не листает страницу
 ['touchstart', 'touchmove'].forEach(t => canvas.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
@@ -441,6 +444,10 @@ function loop(now) {
     // музыкальная сцена финала: игра стоит, пока шейх поёт
     if (!game.paused) finaleUpdate(dt);
     drawFinale();
+  } else if (mini.active) {
+    // мини-игра: база стоит, пока шейх развлекается
+    if (!game.paused) miniUpdate(dt);
+    drawMini(game.paused ? game.pausedAt : now / 1000);
   } else if (game.paused) {
     if (game.mode === 'battle') drawBattle(game.pausedAt); else draw(game.pausedAt);
   } else {
