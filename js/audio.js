@@ -1,6 +1,5 @@
 // Звук: все эффекты синтезируются Web Audio — без звуковых файлов.
-// Музыка — чиптюн как на старых приставках: две написанные восточные темы
-// в ладу хиджаз (спокойная для базы и боевая для набегов и походов).
+// Музыка — чиптюн как на старых приставках: своя тема у каждой эпохи и каждого противника (songs.js).
 // Четыре «канала»: импульсная мелодия, тихое арпеджио, треугольный бас и шумовые барабаны.
 
 const sound = { ctx: null, master: null, sfxBus: null, musicBus: null, noiseBuf: null,
@@ -115,58 +114,11 @@ function sfx(name) {
   }
 }
 
-// ===== Музыка: чиптюн в ладу хиджаз от ре =====
-// Ноты — полутоны от ре (0 = D, 1 = Eb, 4 = F#, 5 = G, 7 = A, 8 = Bb, 10 = C, 12 = D выше).
-// Мелодия — пары [нота, длительность в восьмых], null — пауза. В каждом такте 8 восьмых.
-const SONGS = {
-  home: {
-    bpm: 100, lead: 587.33, bass: 73.42, leadVol: 0.05, duty: 0.25,
-    melody: [
-      [7, 2], [8, 1], [7, 1], [5, 1], [4, 1], [5, 2],
-      [4, 1], [1, 1], [0, 4], [null, 2],
-      [0, 1], [1, 1], [4, 1], [5, 1], [7, 2], [8, 1], [10, 1],
-      [8, 1], [7, 1], [8, 1], [7, 1], [5, 4],
-      [7, 2], [8, 1], [7, 1], [5, 1], [4, 1], [5, 2],
-      [4, 1], [5, 1], [7, 1], [8, 1], [7, 4],
-      [10, 1], [8, 1], [7, 1], [5, 1], [4, 1], [5, 1], [4, 1], [1, 1],
-      [0, 6], [null, 2],
-      [12, 2], [13, 1], [12, 1], [10, 2], [8, 2],
-      [10, 1], [8, 1], [7, 4], [null, 2],
-      [8, 1], [10, 1], [12, 2], [10, 1], [8, 1], [7, 2],
-      [5, 1], [7, 1], [8, 1], [7, 1], [4, 4],
-      [12, 2], [13, 1], [12, 1], [10, 2], [8, 2],
-      [7, 1], [8, 1], [10, 1], [8, 1], [7, 2], [5, 2],
-      [4, 1], [5, 1], [7, 1], [5, 1], [4, 1], [1, 1], [4, 1], [1, 1],
-      [0, 4], [null, 4],
-    ],
-    roots: [0, 0, 5, 0, 0, 5, -2, 0, 5, 1, 5, 0, 5, 1, 0, 0],
-    bassPat: [0, null, 0, 12, null, 0, 12, 0],          // смещения от корня аккорда
-    drums: ['D', '', 'T', 'T', 'D', '', 'T', ''],        // дарбука: «дум» и «тек»
-  },
-  battle: {
-    bpm: 144, lead: 587.33, bass: 73.42, leadVol: 0.045, duty: 0.5,
-    melody: [
-      [7, 2], [7, 1], [8, 1], [7, 2], [5, 1], [4, 1],
-      [5, 2], [4, 1], [1, 1], [0, 4],
-      [12, 2], [12, 1], [13, 1], [12, 2], [10, 1], [8, 1],
-      [10, 1], [8, 1], [7, 1], [8, 1], [7, 4],
-      [7, 1], [8, 1], [10, 1], [12, 1], [13, 2], [12, 2],
-      [10, 1], [12, 1], [10, 1], [8, 1], [7, 4],
-      [8, 1], [7, 1], [5, 1], [4, 1], [5, 1], [4, 1], [1, 1], [4, 1],
-      [0, 4], [0, 1], [1, 1], [4, 1], [7, 1],
-    ],
-    roots: [0, 0, 5, 0, 1, 5, 0, 0],
-    bassPat: [0, 0, 12, 0, 1, 0, 12, 1],
-    drums: ['K', 'H', 'S', 'H', 'K', 'K', 'S', 'H'],    // бочка, хэт, малый
-  },
-};
-// аккорды для арпеджио: ступени от корня в ладу
-const CHORD = { 0: [0, 4, 7], 5: [0, 3, 7], 1: [0, 4, 7], '-2': [0, 3, 7] };
-
+// ===== Музыка: чиптюн. Сами темы лежат в songs.js =====
 // разворачиваем мелодию в сетку восьмых: на каждой восьмой — начало ноты или ничего
 function songGrid(song) {
   const grid = [];
-  for (const [n, len] of song.melody) { grid.push({ n, len }); for (let i = 1; i < len; i++) grid.push(null); }
+  for (const [n, len] of song.melody.flat()) { grid.push({ n, len }); for (let i = 1; i < len; i++) grid.push(null); }
   song.grid = grid;
   return grid;
 }
@@ -206,43 +158,60 @@ function chipNoise(c, at, dur, vol, freq, type) {
 
 const semiHz = (base, s) => base * Math.pow(2, s / 12);
 
-function playEighth(c, song, step, at) {
+// ближайшая снизу нота аккорда — второй голос мелодии
+function harmonyNote(n, root, ch) {
+  for (let k = n - 3; k > n - 12; k--) if (ch.some(x => ((k - root - x) % 12 + 12) % 12 === 0)) return k;
+  return n - 12;
+}
+
+function playEighth(c, song, step, at, shift = 0) {
   const e = 60 / song.bpm / 2;                     // длительность восьмой
   const grid = song.grid || songGrid(song);
   const i = step % grid.length, bar = Math.floor(i / 8) % song.roots.length, pos = i % 8;
-  const root = song.roots[bar];
-  // мелодия
+  const root = song.roots[bar], ch = (song.chords || CHORD)[root] || CHORD[0];
+  const lead = semiHz(song.lead, shift), bass = semiHz(song.bass, shift);
+  if (song.swing && pos % 2) at += e * song.swing;
+  const voice = song.leadType ? { type: song.leadType } : { wave: pulseWave(c, song.duty) };
+  // мелодия, её эхо и второй голос
   const m = grid[i];
-  if (m && m.n != null) chip(c, semiHz(song.lead, m.n), at, m.len * e * 0.95, song.leadVol,
-    { wave: pulseWave(c, song.duty), vib: m.len >= 3 });
-  // бас
-  const b = song.bassPat[pos];
-  if (b != null) chip(c, semiHz(song.bass, root + b), at, e * 0.9, 0.11, { type: 'triangle', decay: 0.9 });
-  // арпеджио: быстрые шестнадцатые по аккорду, очень тихо
-  const ch = CHORD[root] || CHORD[0];
-  for (let h = 0; h < 2; h++) {
-    const tone2 = ch[(pos * 2 + h) % 3];
-    chip(c, semiHz(song.lead / 2, root + tone2), at + h * e / 2, e / 2 * 0.8, 0.014, { wave: pulseWave(c, 0.125) });
+  if (m && m.n != null) {
+    const dur = m.len * e * 0.95;
+    chip(c, semiHz(lead, m.n), at, dur, song.leadVol, { ...voice, vib: m.len >= 3 });
+    if (song.echo) chip(c, semiHz(lead, m.n), at + e * 1.5, dur * 0.8, song.leadVol * song.echo, voice);
+    if (song.harmony && m.len >= 2) chip(c, semiHz(lead, harmonyNote(m.n, root, ch)), at, dur, song.leadVol * 0.5, voice);
+  }
+  // бас; bassFast — каждая нота дважды, шестнадцатыми
+  const b = song.bassPat[i % song.bassPat.length], bt = song.bassType || 'triangle', bv = bt === 'triangle' ? 0.11 : 0.045;
+  if (b != null) {
+    if (song.bassFast) for (let h = 0; h < 2; h++) chip(c, semiHz(bass, root + b), at + h * e / 2, e * 0.42, bv, { type: bt, decay: 0.9 });
+    else chip(c, semiHz(bass, root + b), at, e * 0.9, bv, { type: bt, decay: 0.9 });
+  }
+  // арпеджио по аккорду, очень тихо
+  const an = song.arpFast ? 3 : 2;
+  for (let h = 0; h < an; h++) {
+    chip(c, semiHz(lead / 2, root + ch[(pos * an + h) % 3] + (song.arpFast && pos % 4 > 1 ? 12 : 0)), at + h * e / an, e / an * 0.8, song.arp || 0.014, { wave: pulseWave(c, 0.125) });
   }
   // барабаны
-  const d = song.drums[pos];
+  const d = song.drums[i % song.drums.length];
   if (d === 'D') { chipNoise(c, at, 0.14, 0.3, 200, 'lowpass'); chip(c, 110, at, 0.1, 0.12, { type: 'triangle' }); }
   if (d === 'T') chipNoise(c, at, 0.04, 0.09, 3000, 'highpass');
   if (d === 'K') { chip(c, 120, at, 0.1, 0.18, { type: 'triangle' }); chipNoise(c, at, 0.06, 0.15, 300, 'lowpass'); }
   if (d === 'S') chipNoise(c, at, 0.12, 0.16, 1500, 'bandpass');
   if (d === 'H') chipNoise(c, at, 0.03, 0.06, 6000, 'highpass');
+  if (d === 'O') chipNoise(c, at, 0.1, 0.05, 7000, 'highpass');                       // открытый хэт
+  if (d === 'P') for (const k of [0, 0.012]) chipNoise(c, at + k, 0.09, 0.1, 1900, 'bandpass');  // хлопок
+  if (d === 'R') for (let k = 0; k < 2; k++) chipNoise(c, at + k * e / 2, 0.05, 0.07, 2200, 'bandpass'); // дробь
 }
 
 function musicTick() {
   const c = sound.ctx;
   if (!c || !sound.music || c.state !== 'running') { if (c) sound.nextBeat = c.currentTime + 0.1; return; }
-  const tense = (typeof raid !== 'undefined' && raid.active) || (typeof game !== 'undefined' && game.mode === 'battle');
-  const name = tense ? 'battle' : 'home';
-  if (sound.song !== name) { sound.song = name; sound.step = 0; }   // новая тема начинается с начала
-  const song = SONGS[name];
+  const th = currentTheme(), key = th.name + th.shift;
+  if (sound.song !== key) { sound.song = key; sound.step = 0; }   // новая тема начинается с начала
+  const song = SONGS[th.name];
   if (sound.nextBeat < c.currentTime) sound.nextBeat = c.currentTime + 0.05;
   while (sound.nextBeat < c.currentTime + 0.3) {
-    playEighth(c, song, sound.step, sound.nextBeat);
+    playEighth(c, song, sound.step, sound.nextBeat, th.shift);
     sound.step++;
     sound.nextBeat += 60 / song.bpm / 2;
   }

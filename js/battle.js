@@ -16,6 +16,8 @@ function warReason() {
 // Базы после столицы создаются по формуле и не кончаются.
 // Две цепочки: соперники в пустыне и базы Гамбургерии (появляются, когда она заметит шейха).
 const BASE_TARGETS = TARGETS.length;
+const CAMPAIGN_K = 1.2;     // насколько защитники, вышки и стены вражеских баз крепче обычного (кроме первого лагеря)
+const campaignK = tg => tg.id === 'camp' ? 1 : CAMPAIGN_K;
 TARGETS.forEach((t, i) => { t.prev = i ? TARGETS[i - 1].id : null; t.era = i < 2 ? 0 : 1; });
 
 const RIVAL_NAMES = ['Небоскрёб нефтяного барона', 'Аэродром наёмников', 'Дата-центр султана', 'Плавучий терминал', 'Кибер-крепость', 'Рой дронов', 'Орбитальный лифт', 'Купол чёрного эмира'];
@@ -91,7 +93,7 @@ function genBase(tg) {
       if (occ[ty] && occ[ty][tx]) return false;
     }
     for (let ty = y; ty < y + T.h; ty++) for (let tx = x; tx < x + T.w; tx++) occ[ty][tx] = true;
-    list.push(makeBattleBuilding(type, tg.lvl, x, y, tg.hpK));
+    list.push(makeBattleBuilding(type, tg.lvl, x, y, (tg.hpK || 1) * campaignK(tg)));
     return true;
   };
   const HT = BUILDINGS[tg.hq];
@@ -119,7 +121,7 @@ function startBattle(id) {
     for (let k = 0; k < count; k++) {
       const x = hq.px + hq.pw / 2 + (Math.random() * 2 - 1) * 50;
       const y = Math.min(H - 8, hq.py + hq.ph + 6 + (Math.random() * 2 - 1) * 30);
-      const e = makeFighter('enemy', kind, x, y, undefined, tg.power);
+      const e = makeFighter('enemy', kind, x, y, undefined, tg.power * campaignK(tg));
       e.hx = x; e.hy = y; e.skin = skinFor(kind, tg.era, tg.faction);
       battle.enemies.push(e);
     }

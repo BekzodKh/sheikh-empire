@@ -7,6 +7,7 @@ const raid = {
   stolen: 0, cash: 0, sabotaged: 0, killed: 0, bounty: 0, lost: 0,
 };
 
+const RAID_EASE = 0.82;        // набеги слабее вражеских баз: дома шейха защищают и стены
 function raidsEnabled() { return S.tutorial === -1 && readyCount('exchange') > 0; }
 
 function raidTick(dt) {
@@ -29,9 +30,9 @@ function startRaid(faction = null) {
   const pl = palaceLvl();
   raid.faction = faction;
   const n = faction ? raidMax() : Math.min(raidMax(), 2 + pl + S.war.raidCount);
-  const power = raidPower() * (faction ? 1.15 : 1);
+  const power = raidPower() * RAID_EASE * (faction ? 1.15 : 1);
   const gun = faction ? Math.floor(n * 0.6) : S.war.raidCount >= 1 ? Math.floor(n / 3) : 0;
-  const saboteurs = S.war.raidCount >= 1 ? Math.max(1, Math.floor(n / 4)) : 0;
+  const saboteurs = S.war.raidCount >= 1 ? Math.max(1, Math.floor(n / 6)) : 0;
   const kinds = [];
   for (let i = 0; i < n - gun; i++) kinds.push('bandit');
   for (let i = 0; i < gun; i++) kinds.push('gunman');
