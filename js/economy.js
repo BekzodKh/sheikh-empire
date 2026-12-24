@@ -9,10 +9,11 @@ function newGame() {
   clearBuildingOcc();
   S = {
     usd: 1500, oil: 0, price: 72, history: [], marketT: 0,
-    buildings: [], units: [], stats: { sold: 0, trained: 0 }, goals: [],
+    buildings: [], units: [], stats: { sold: 0, trained: 0, pumped: 0 }, goals: [],
     nextId: 1, lastSave: Date.now(), tutorial: 0, metSheikh: false,
-    war: newWar(),
+    war: newWar(), era: 0, helpers: newHelpers(), foreign: newForeign(), boosts: {},
   };
+  TARGETS.length = BASE_TARGETS; ensureTargets();
   for (let i = 0; i < 80; i++) marketStep(true);
   addBuilding('palace', 12, 6, true);
   // немного нефти сразу, чтобы в обучении было что собрать
@@ -26,7 +27,7 @@ function getB(id) { return S.buildings.find(b => b.id === id); }
 function palaceLvl() { const p = S.buildings.find(b => b.type === 'palace'); return p ? p.lvl : 1; }
 function countType(type) { return S.buildings.filter(b => b.type === type).length; }
 function readyCount(type) { return S.buildings.filter(b => b.type === type && b.state !== 'building').length; }
-function limitFor(type) { return LIMITS[type][palaceLvl() - 1]; }
+function limitFor(type) { const a = LIMITS[type]; return a[Math.min(palaceLvl(), a.length) - 1]; }
 
 function addBuilding(type, x, y, instant) {
   const T = BUILDINGS[type];
@@ -79,9 +80,7 @@ function tryPlace(type, x, y) {
 }
 
 function upgradeInfo(b) {
-  const T = BUILDINGS[b.type];
-  if (b.lvl >= MAX_LEVEL) return { reason: 'Максимальный уровень' };
-  const cost = T.costs[b.lvl], time = T.times[b.lvl];
+  const cost = buildCost(b.type, b.lvl + 1), time = buildTime(b.type, b.lvl + 1);
   let reason = null;
   if (b.state !== 'ready') reason = 'Сначала дождись окончания стройки';
   else if (countType('exchange') === 0) reason = 'Сначала построй нефтяную биржу';
@@ -99,7 +98,7 @@ function startUpgrade(b) {
 }
 
 // ===== Ремонт сломанной вышки =====
-function repairCost(b) { return Math.round(BUILDINGS.derrick.costs[b.lvl - 1] * REPAIR_SHARE); }
+function repairCost(b) { return nice(buildCost('derrick', b.lvl) * REPAIR_SHARE); }
 
 function repairDerrick(b) {
   if (!b.broken || b.repairing) return;
@@ -114,12 +113,13 @@ function repairDerrick(b) {
 
 // ===== Нефть =====
 function oilCap() {
-  let cap = PALACE_CAP[palaceLvl() - 1];
-  for (const b of S.buildings) if (b.type === 'storage' && b.state !== 'building') cap += STORAGE_CAP[b.lvl - 1];
+  let cap = palaceCap(palaceLvl());
+  for (const b of S.buildings) if (b.type === 'storage' && b.state !== 'building') cap += storageCap(b.lvl);
   return cap;
 }
 
-function collect(b, quiet) {
+// auto — собрал помощник: без звука и брызг
+function collect(b, quiet, auto) {
   const space = Math.floor(oilCap() - S.oil);
   const amt = Math.min(Math.floor(b.buffer), space);
   if (amt <= 0) {
@@ -128,7 +128,9 @@ function collect(b, quiet) {
   }
   b.buffer -= amt;
   S.oil += amt;
-  floatText((b.x + BUILDINGS[b.type].w / 2) * TILE, b.y * TILE, `+${amt} нефти`, '#ffd84a');
+  S.stats.pumped += amt;
+  floatText((b.x + BUILDINGS[b.type].w / 2) * TILE, b.y * TILE, `+${fmt(amt)} нефти`, '#ffd84a');
+  if (auto) return true;
   sfx('collect'); FX.oil((b.x + BUILDINGS[b.type].w / 2) * TILE, b.y * TILE + 4);
   return true;
 }
@@ -138,7 +140,7 @@ function bestExchange() {
   const ex = S.buildings.filter(b => b.type === 'exchange' && b.state !== 'building');
   return ex.sort((a, b) => b.lvl - a.lvl)[0] || null;
 }
-function exchangeFee() { const ex = bestExchange(); return ex ? EXCHANGE_FEE[ex.lvl - 1] : 0; }
+function exchangeFee() { const ex = bestExchange(); return ex ? exchangeFeeAt(ex.lvl) : 0; }
 function priceTrend() { const h = S.history; return h[h.length - 1] - h[Math.max(0, h.length - 8)]; }
 
 function marketStep(silent) {
@@ -155,33 +157,34 @@ function marketStep(silent) {
   if (S.history.length > 120) S.history.shift();
 }
 
-function sellOil(n) {
+function sellOil(n, auto) {
   if (!bestExchange()) { fail('Сначала построй биржу'); return; }
   n = Math.min(n, Math.floor(S.oil));
   if (n <= 0) { fail('Нет нефти на продажу'); return; }
-  const gain = Math.floor(n * S.price * (1 - exchangeFee()));
+  const gain = Math.floor(n * sellUnit());
   S.oil -= n; S.usd += gain; S.stats.sold += n;
-  toast(`Продано ${n} бар. за $${fmt(gain)}`);
   const ex = bestExchange();
-  sfx('cash'); FX.coins((ex.x + 1.5) * TILE, ex.y * TILE + 4);
   floatText((ex.x + 1.5) * TILE, ex.y * TILE, `+$${fmt(gain)}`, '#8fe58a');
+  if (auto) return;
+  toast(`Продано ${fmt(n)} бар. за $${fmt(gain)}`);
+  sfx('cash'); FX.coins((ex.x + 1.5) * TILE, ex.y * TILE + 4);
 }
 
 function buyOil(n) {
   if (!bestExchange()) { fail('Сначала построй биржу'); return; }
-  const unit = S.price * (1 + exchangeFee() + BUY_MARKUP);
+  const unit = buyUnit();
   n = Math.min(n, Math.floor(oilCap() - S.oil), Math.floor(S.usd / unit));
   if (n <= 0) { fail('Нет места или денег'); return; }
   const cost = Math.ceil(n * unit);
   S.oil += n; S.usd -= cost;
-  toast(`Куплено ${n} бар. за $${fmt(cost)}`);
+  toast(`Куплено ${fmt(n)} бар. за $${fmt(cost)}`);
   sfx('cash');
 }
 
 // ===== Армия =====
 function armyCap() {
   let cap = 0;
-  for (const b of S.buildings) if (ARMY_SPACE[b.type] && b.state !== 'building') cap += ARMY_SPACE[b.type][b.lvl - 1];
+  for (const b of S.buildings) if (ARMY_SPACE[b.type] && b.state !== 'building') cap += armySpace(b.type, b.lvl);
   return cap;
 }
 function armyUsed() {
@@ -195,7 +198,7 @@ function trainReason(b, type) {
   const U = UNITS[type];
   if (b.state === 'building') return 'Идёт стройка';
   if (b.lvl < U.lvl) return `Нужен ур. ${U.lvl}`;
-  if (S.usd < U.cost) return 'Мало $';
+  if (S.usd < unitCost(type)) return 'Мало $';
   if (armyUsed() + U.space > armyCap()) return 'Нет места';
   if (b.queue.length >= 8) return 'Очередь полна';
   return null;
@@ -204,7 +207,7 @@ function trainReason(b, type) {
 function trainUnit(b, type) {
   const r = trainReason(b, type);
   if (r) { fail(r); return; }
-  S.usd -= UNITS[type].cost;
+  S.usd -= unitCost(type);
   b.queue.push({ type, t: UNITS[type].time });
 }
 
@@ -240,7 +243,7 @@ function economyUpdate(dt, offline) {
           if (!offline) { sfx('done'); FX.sparkle((b.x + 1) * TILE, b.y * TILE + 8); toast('Нефтяная вышка снова качает нефть'); }
         }
       } else {
-        b.buffer = Math.min(b.buffer + DERRICK_RATE[b.lvl - 1] * dt, DERRICK_BUFFER[b.lvl - 1]);
+        b.buffer = Math.min(b.buffer + derrickOut(b) * dt, derrickBuffer(b.lvl));
       }
     }
     // обучение войск
@@ -253,7 +256,7 @@ function economyUpdate(dt, offline) {
         b.queue.shift();
         spawnUnit(q.type, b);
         S.stats.trained++;
-        if (!offline) { sfx('ready'); toast(`${UNITS[q.type].name} готов!`); }
+        if (!offline) { sfx('ready'); toast(`${unitName(q.type)} готов!`); }
       }
     }
   }
@@ -261,6 +264,9 @@ function economyUpdate(dt, offline) {
   if (!offline) {
     S.marketT += dt;
     while (S.marketT >= 1) { S.marketT -= 1; marketStep(false); }
+    helpersTick(dt);
+    foreignTick(dt);
+    eraTick();
   }
   // задания
   GOALS.forEach((g, i) => {
@@ -291,16 +297,23 @@ function loadGame() {
     S.stats = S.stats || { sold: 0, trained: 0 };
     S.goals = S.goals || [];
     S.marketT = 0;
+    // сохранения до появления эпох и помощников
+    if (S.stats.pumped === undefined) S.stats.pumped = S.stats.sold;
+    S.era = S.era || 0;
+    S.helpers = Object.assign(newHelpers(), S.helpers || {});
+    S.foreign = Object.assign(newForeign(), S.foreign || {});
+    S.boosts = S.boosts || {};
     S.war = Object.assign(newWar(), S.war || {});
     // старые сохранения: без биржи — показать обучение, с биржей — нет
     if (S.metSheikh === undefined) S.metSheikh = false;
     if (S.tutorial === undefined) S.tutorial = S.buildings.some(b => b.type === 'exchange') ? -1 : 0;
     clearBuildingOcc();
     for (const b of S.buildings) occupy(b);
-    const away = Math.min((Date.now() - (S.lastSave || Date.now())) / 1000, 8 * 3600);
+    TARGETS.length = BASE_TARGETS; ensureTargets();
+    const away = (Date.now() - (S.lastSave || Date.now())) / 1000;
     if (away > 10) {
-      economyUpdate(away, true);
-      toast(`С возвращением! Тебя не было ${Math.round(away / 60)} мин — вышки накачали нефть.`);
+      const got = offlineIncome(away);
+      if (away > 120 && S.tutorial === -1) { ui.offline = got; ui.overlay = 'offline'; }
     }
     return true;
   } catch (e) {
@@ -322,5 +335,6 @@ function resetGame() {
   raid.active = false; raid.raiders = []; raid.warned = false;
   game.mode = 'home'; battle.result = null; ui.overlay = null;
   newGame();
+  applyEraLook();
   player.x = 13 * TILE + 3; player.y = 9 * TILE + 6;
 }

@@ -20,11 +20,11 @@ function makeFighter(team, kind, x, y, ref, power = 1) {
 
 // Домашний юнит получает боевые параметры перед боем у базы
 function arm(u) {
-  const s = UNITS[u.type];
+  const s = UNITS[u.type], k = unitPower(u.type);
   u.kind = u.type;
-  u.max = s.hp;
-  if (!(u.hp > 0)) u.hp = s.hp;
-  u.dmg = s.dmg; u.range = s.range; u.rate = s.rate; u.speed = s.speed; u.heavy = !!s.heavy;
+  u.max = Math.round(s.hp * k);
+  u.hp = u.max;
+  u.dmg = s.dmg * k; u.range = s.range; u.rate = s.rate; u.speed = s.speed; u.heavy = !!s.heavy;
   u.cd = 0; u.retarget = 0; u.dead = false;
 }
 
@@ -100,11 +100,11 @@ function hit(sx, sy, t, dmg, ranged, heavy) {
 
 // Сторожевая вышка: стреляет в ближайшего врага в радиусе
 function towerFire(b, foes, dt) {
-  const s = TOWER_STATS, l = b.lvl - 1;
+  const s = TOWER_STATS;
   b.cd = (b.cd || 0) - dt;
   if (b.cd > 0) return;
   const cx = (b.x + 0.5) * TILE, cy = b.y * TILE - 4;
-  let best = null, bd = s.range[l];
+  let best = null, bd = towerRange(b.lvl);
   for (const f of foes) {
     if (!alive(f)) continue;
     const d = Math.hypot(f.x - cx, f.y - 5 - cy);
@@ -113,7 +113,7 @@ function towerFire(b, foes, dt) {
   if (!best) return;
   b.cd = 1 / s.rate;
   b.aim = Math.atan2(best.y - 5 - cy, best.x - cx);
-  hit(cx + Math.cos(b.aim) * 6, cy - 1 + Math.sin(b.aim) * 6, best, s.dmg[l], true, false);
+  hit(cx + Math.cos(b.aim) * 6, cy - 1 + Math.sin(b.aim) * 6, best, towerDmg(b.lvl) * (b.k || 1), true, false);
 }
 
 // Бойцы немного расталкивают друг друга, чтобы не слипаться в одну точку
@@ -163,11 +163,13 @@ function drawHp(x, y, w, frac, c) {
 }
 
 function drawFighter(f) {
-  const set = ALL_SPRITES[f.kind || f.type];
-  const spr = set[f.dir > 0 ? 'right' : 'left'][f.moving ? Math.floor(f.anim * 6) % 2 : 0];
-  const x = Math.round(f.x - spr.width / 2), y = Math.round(f.y - spr.height);
+  const set = spriteSet(f);
+  const spr = set[f.dir > 0 ? 'right' : 'left'][set.air ? Math.floor(performance.now() / 70) % 2 : f.moving ? Math.floor(f.anim * 6) % 2 : 0];
+  // летающая техника висит над своей тенью
+  const air = set.air ? set.air + Math.round(Math.sin((f.x + f.y) * 0.05 + performance.now() / 250)) : 0;
+  const x = Math.round(f.x - spr.width / 2), y = Math.round(f.y - spr.height) - air;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.fillRect(x + 2, y + spr.height - 1, spr.width - 4, 2);
+  ctx.fillRect(x + 2, y + air + spr.height - 1, spr.width - 4, 2);
   ctx.drawImage(spr, x, y);
   if (f.carry > 0 || f.cash > 0) { // мешок с краденой нефтью или деньгами
     bctx = ctx;
@@ -178,6 +180,6 @@ function drawFighter(f) {
 
 function drawFighterHp(f, c) {
   if (!f.max || f.hp >= f.max || f.hp <= 0) return;
-  const h = ALL_SPRITES[f.kind || f.type].right[0].height;
+  const set = spriteSet(f), h = set.right[0].height + (set.air || 0);
   drawHp(Math.round(f.x) - 6, Math.round(f.y) - h - 4, 12, f.hp / f.max, c);
 }

@@ -13,9 +13,49 @@ function warReason() {
   return null;
 }
 
+// Базы после столицы создаются по формуле и не кончаются.
+// Две цепочки: соперники в пустыне и базы Гамбургерии (появляются, когда она заметит шейха).
+const BASE_TARGETS = TARGETS.length;
+TARGETS.forEach((t, i) => { t.prev = i ? TARGETS[i - 1].id : null; t.era = i < 2 ? 0 : 1; });
+
+const RIVAL_NAMES = ['Небоскрёб нефтяного барона', 'Аэродром наёмников', 'Дата-центр султана', 'Плавучий терминал', 'Кибер-крепость', 'Рой дронов', 'Орбитальный лифт', 'Купол чёрного эмира'];
+const BURGER_NAMES = ['Форт «Двойная котлета»', 'Авиабаза «Картошка фри»', 'Авианосец «Большой кетчуп»', 'Полигон «Свободный соус»', 'Штаб генерала Котлетсона', 'Космодром «Молочный коктейль»'];
+
+function makeTarget(chain, n) {
+  const burger = chain === 'b';
+  const k = Math.pow(POWER_G, n);                       // каждая следующая база сильнее на четверть
+  const lvl = (burger ? 1 : 3) + n;                      // какому уровню империи она примерно равна
+  let era = 0;
+  while (era < LAST_LOOK && lvl >= ERA_START[era + 1]) era++;
+  const names = burger ? BURGER_NAMES : RIVAL_NAMES, round = Math.floor((n - 1) / names.length);
+  return {
+    id: chain + n, chain, prev: n > 1 ? chain + (n - 1) : burger ? null : 'capital',
+    name: names[(n - 1) % names.length] + (round ? ' ' + (round + 1) : ''),
+    desc: burger ? 'Заморская база под полосатым флагом. Охрана дорогая, котлеты сочные.' : 'Соперник услышал о твоей победе и вооружился до зубов.',
+    diff: Math.min(5, burger ? 3 + n : 5), hq: n % 3 === 1 ? 'exchange' : n % 3 === 2 ? 'garage' : 'palace', lvl: 3, seed: (burger ? 500 : 50) + n * 17,
+    era: Math.max(burger ? 2 : 1, era), faction: burger ? 'burger' : null,
+    build: { derrick: 2, storage: 2, barracks: 1, tower: 4 },
+    power: (burger ? 0.95 : 1.35) * k, hpK: (burger ? 0.7 : 0.9) * k, army: Math.round((burger ? 60 : 100) * k),
+    def: { bandit: burger ? 6 : 12, gunman: 13, technical: 4, elite: 2 },
+    loot: { usd: nice((burger ? 20000 : 60000) * Math.pow(COST_G, n)), oil: nice((burger ? 400 : 800) * Math.pow(RATE_G, n)) },
+  };
+}
+function chainWins(chain) { let n = 0; while ((S.war.stars[chain + (n + 1)] || 0) >= 1) n++; return n; }
+// держим готовыми все пройденные базы и две следующие
+function ensureTargets() {
+  const need = (chain, count) => { for (let n = 1; n <= count; n++) if (!TARGETS.some(t => t.id === chain + n)) TARGETS.push(makeTarget(chain, n)); };
+  if ((S.war.stars.capital || 0) >= 1) need('r', chainWins('r') + 2);
+  if (S.foreign.seen) need('b', chainWins('b') + 2);
+}
+// на карте не показываем давно разграбленные базы, чтобы список не рос бесконечно
+function visibleTargets() {
+  const show = list => { const w = list.filter(t => (S.war.stars[t.id] || 0) >= 1).length; return list.slice(Math.max(0, w - 2), w + 2); };
+  return [...show(TARGETS.filter(t => t.faction)), ...show(TARGETS.filter(t => !t.faction))];
+}
+
 function targetState(i) {
   const tg = TARGETS[i];
-  const locked = i > 0 && !((S.war.stars[TARGETS[i - 1].id] || 0) >= 1);
+  const locked = !!tg.prev && !((S.war.stars[tg.prev] || 0) >= 1);
   const cd = Math.max(0, Math.ceil(((S.war.cooldown[tg.id] || 0) - Date.now()) / 1000));
   return { locked, cd, stars: S.war.stars[tg.id] || 0 };
 }
@@ -30,12 +70,12 @@ function starsText(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
 function reserveCount() { return Object.values(battle.reserve).reduce((s, a) => s + a.length, 0); }
 
 // ===== Вражеская база =====
-function makeBattleBuilding(type, lvl, x, y) {
+function makeBattleBuilding(type, lvl, x, y, k = 1) {
   const T = BUILDINGS[type];
-  const hp = type === 'tower' ? TOWER_STATS.hp[lvl - 1] : Math.round(BATTLE_HP[type] * (1 + 0.6 * (lvl - 1)));
+  const hp = Math.round(k * (type === 'tower' ? towerHp(lvl) : BATTLE_HP[type] * (1 + 0.6 * (lvl - 1))));
   return {
     isBuilding: true, type, lvl, x, y, px: x * TILE, py: y * TILE, pw: T.w * TILE, ph: T.h * TILE,
-    hp, max: hp, dead: false, cd: 0, aim: Math.PI, hq: false,
+    hp, max: hp, dead: false, cd: 0, aim: Math.PI, hq: false, k,
   };
 }
 
@@ -51,7 +91,7 @@ function genBase(tg) {
       if (occ[ty] && occ[ty][tx]) return false;
     }
     for (let ty = y; ty < y + T.h; ty++) for (let tx = x; tx < x + T.w; tx++) occ[ty][tx] = true;
-    list.push(makeBattleBuilding(type, tg.lvl, x, y));
+    list.push(makeBattleBuilding(type, tg.lvl, x, y, tg.hpK));
     return true;
   };
   const HT = BUILDINGS[tg.hq];
@@ -80,7 +120,7 @@ function startBattle(id) {
       const x = hq.px + hq.pw / 2 + (Math.random() * 2 - 1) * 50;
       const y = Math.min(H - 8, hq.py + hq.ph + 6 + (Math.random() * 2 - 1) * 30);
       const e = makeFighter('enemy', kind, x, y, undefined, tg.power);
-      e.hx = x; e.hy = y;
+      e.hx = x; e.hy = y; e.skin = skinFor(kind, tg.era, tg.faction);
       battle.enemies.push(e);
     }
   }
@@ -90,7 +130,7 @@ function startBattle(id) {
   battle.selected = Object.keys(UNITS).find(k => battle.reserve[k]) || null;
   battle.forbid = Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) =>
     battle.buildings.some(b => x >= b.x - 1 && x <= b.x + BUILDINGS[b.type].w && y >= b.y - 1 && y <= b.y + BUILDINGS[b.type].h)));
-  battle.sand = makeSand(tg.seed + 100, []);
+  battle.sand = makeSand(tg.seed + 100, [], tg.era);
   battle.time = BATTLE_TIME;
   battle.result = null;
   battle.deployT = 0;
@@ -131,6 +171,7 @@ function endBattle(reason) {
   S.units = S.units.filter(u => !deadRefs.has(u));
 
   S.war.stars[tg.id] = Math.max(S.war.stars[tg.id] || 0, stars);
+  ensureTargets();
   S.war.cooldown[tg.id] = Date.now() + TARGET_COOLDOWN * 1000;
   battle.result = { stars, pct, usd, oil, oilLost: oilRaw - oil, lost, reason };
   sfx(stars ? 'victory' : 'defeat');
@@ -164,7 +205,7 @@ function deployAt(x, y) {
     if (!type) return 'empty';
   }
   const ref = battle.reserve[type].pop();
-  battle.attackers.push(makeFighter('att', type, x, y, ref));
+  battle.attackers.push(makeFighter('att', type, x, y, ref, unitPower(type)));
   sfx('deploy');
   burst(x, y, { n: 5, colors: ['#d8b878', '#efd9a8'], speed: 20, g: 10, life: 0.4, size: 2 });
   return 'ok';
@@ -259,30 +300,32 @@ function drawBattle(t) {
 
 function drawEnemyBuilding(b, t) {
   if (b.dead) { drawRubble(ctx, b.px, b.py, b.pw, b.ph, t); return; }
-  drawBuilding(ctx, b.type, b.px, b.py, b.lvl, t, { fill: 0.7, trend: -1, aim: b.aim });
-  drawPennant(ctx, b.px + 1, b.py - 1, b.hq);
+  drawBuilding(ctx, b.type, b.px, b.py, b.lvl, t, { fill: 0.7, trend: -1, aim: b.aim, era: battle.target.era });
+  drawPennant(ctx, b.px + 1, b.py - 1, b.hq, battle.target.faction);
 }
 
 // ===== HTML окон =====
 function warmapHTML() {
   const reason = warReason();
-  const have = S.units.reduce((s, u) => s + UNITS[u.type].space, 0);
-  const cards = TARGETS.map((tg, i) => {
+  const have = armyStrength();
+  const cards = visibleTargets().map(tg => {
+    const i = TARGETS.indexOf(tg);
     const st = targetState(i), loot = targetLoot(tg);
-    const btn = st.locked ? `Сначала: ${TARGETS[i - 1].name}` : st.cd ? `Восстанавливается: ${st.cd} с` : reason || 'Атаковать';
+    const btn = st.locked ? `Сначала: ${TARGETS.find(t => t.id === tg.prev).name}` : st.cd ? `Восстанавливается: ${st.cd} с` : reason || 'Атаковать';
     const dis = st.locked || st.cd > 0 || !!reason;
-    return `<div class="target ${st.locked ? 'locked' : ''}">
+    return `<div class="target ${st.locked ? 'locked' : ''} ${tg.faction || ''}">
       <div class="tn"><b>${tg.name}</b><span class="stars">${starsText(st.stars)}</span></div>
       <div class="td">${tg.desc}</div>
       <div class="tl">Сложность: ${'⚔'.repeat(tg.diff)} · добыча до $${fmt(loot.usd)} и ${fmt(loot.oil)} бар.${loot.repeat ? ' (база уже разграблена)' : ''}<br>
-        Нужна армия: от ${tg.army} мест, у тебя ${have}</div>
+        Сила врага: <b>${fmt(tg.army)}</b> · сила твоей армии: <b class="${have >= tg.army ? 'up' : 'down'}">${fmt(have)}</b></div>
       <button data-act="attack:${tg.id}" ${dis ? 'disabled' : ''}>${btn}</button>
     </div>`;
   }).join('');
   return `<div class="tmodal"><div class="tcard wide">
     <h2>Карта походов</h2>
     <p class="desc">Отправь армию на вражескую базу. Чем больше разрушишь, тем больше добычи.
-      Звёзды: ★ за половину базы, ★ за главное здание, ★ за всё до основания. Погибшие бойцы не вернутся.</p>
+      Звёзды: ★ за половину базы, ★ за главное здание, ★ за всё до основания. Погибшие бойцы не вернутся.
+      Сила армии растёт с числом бойцов и с уровнем казарм и автобазы.</p>
     <div class="armyline"><b>Твоя армия:</b> ${armySummary()}</div>
     <div class="targets">${cards}</div>
     <button class="ghost wide" data-act="closeov">Закрыть</button>
@@ -291,7 +334,7 @@ function warmapHTML() {
 
 function resultHTML() {
   const r = battle.result;
-  const lost = Object.entries(r.lost).map(([k, n]) => `${UNITS[k].name} ×${n}`).join(', ') || 'нет';
+  const lost = Object.entries(r.lost).map(([k, n]) => `${unitName(k)} ×${n}`).join(', ') || 'нет';
   return `<div class="tmodal"><div class="tcard">
     <h2>${r.stars ? 'Победа!' : 'Поражение'}</h2>
     <div class="bigstars">${starsText(r.stars)}</div>

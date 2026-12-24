@@ -75,15 +75,4 @@ const UNIT_SPRITES = {
   tank:     unitFrames([...TANK, ...TRACKS_A], [...TANK, ...TRACKS_B]),
 };
 
-// Враги — те же фигуры в другой раскраске: чёрные платки-маски, тёмно-красная одежда
-const BANDIT_PAL = { ...UNIT_PAL, w: '#1e1e1e', G: '#7a2a1f', g: '#5a1d15' };
-const GUNMAN_PAL = { ...UNIT_PAL, r: '#1e1e1e', w: '#4a4a4a', D: '#6b4a2a', d: '#4a321c' };
-const PICKUP_PAL = { ...UNIT_PAL, Y: '#8a8a80', y: '#5f5f58', B: '#2a2a2a', o: '#444444' };
-
-const ENEMY_SPRITES = {
-  bandit:    unitFrames([...WARRIOR, ...FEET_A], [...WARRIOR, ...FEET_B], BANDIT_PAL),
-  gunman:    unitFrames([...RIFLEMAN, ...FEET_A], [...RIFLEMAN, ...FEET_B], GUNMAN_PAL),
-  technical: unitFrames([...JEEP, ...WHEELS_A], [...JEEP, ...WHEELS_B], PICKUP_PAL),
-};
-
-const ALL_SPRITES = { ...UNIT_SPRITES, ...ENEMY_SPRITES };
+// Враги и облик войск других эпох — в units-eras.js

@@ -1,4 +1,4 @@
-// Процедурная пиксельная отрисовка зданий.
+// Процедурная пиксельная отрисовка зданий (вид 1970-х; остальные эпохи — в buildings-eras.js).
 // Все функции рисуют в bctx — текущий контекст (холст игры или миниатюра).
 
 let bctx = null;
@@ -247,11 +247,6 @@ const DRAW = {
   },
 };
 
-function drawBuilding(g, type, px, py, lvl, t, extra) {
-  bctx = g;
-  DRAW[type](px, py, lvl, t || 0, extra || {});
-}
-
 // Площадка новой стройки: фундамент, леса, ящики
 function drawConstruction(g, px, py, w, h) {
   bctx = g;
@@ -287,8 +282,14 @@ function drawRubble(g, px, py, pw, ph, t) {
 }
 
 // Флажок над вражеским зданием (золотой — у главного)
-function drawPennant(g, x, y, hq) {
+// у баз Гамбургерии — полосатый флажок
+function drawPennant(g, x, y, hq, faction) {
   bctx = g;
   R(x, y - 6, 1, 8, '#333');
+  if (faction) {
+    for (let i = 0; i < 4; i++) R(x + 1, y - 7 + i, 8, 1, i % 2 ? '#f6efe0' : '#d9452b');
+    R(x + 1, y - 7, 3, 2, hq ? '#ffcf4a' : '#27407a');
+    return;
+  }
   R(x + 1, y - 6, 5, 3, hq ? '#e8b23a' : '#b3261e');
 }

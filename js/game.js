@@ -351,7 +351,7 @@ function drawOverlays(t) {
     // бочка над вышкой
     if (hasBubble(b)) {
       const r = bubbleRect(b), bob = Math.round(Math.sin(t * 4 + b.id) * 1.5);
-      const full = b.buffer >= DERRICK_BUFFER[b.lvl - 1];
+      const full = b.buffer >= derrickBuffer(b.lvl);
       R(r.x, r.y + bob, 12, 11, '#2a1e1a');
       R(r.x + 1, r.y + 1 + bob, 10, 9, full ? '#ffe9a8' : '#fff');
       R(r.x + 5, r.y + 11 + bob, 2, 2, '#2a1e1a');
@@ -377,6 +377,7 @@ function drawOverlays(t) {
 function draw(t) {
   ctx.drawImage(world.sand, 0, 0);
   drawWater(ctx, t);
+  drawAmbient(t);
   const list = [];
   for (const b of S.buildings) list.push({ y: (b.y + BUILDINGS[b.type].h) * TILE, f: () => drawBuildingObj(b, t) });
   for (const [x, y] of world.palms) list.push({ y: (y + 1) * TILE, f: () => drawPalm(ctx, x, y, t) });
@@ -390,6 +391,7 @@ function draw(t) {
   for (const d of list) d.f();
   drawFx();
   drawEffects();
+  drawSkyTraffic(t);
   drawRaiders();
   if (raid.active) drawRaidVignette(t);
   drawOverlays(t);
@@ -399,6 +401,14 @@ function draw(t) {
   // курсор
   const hover = !ui.buildType && mouse.inside && buildingAt(mouse.x, mouse.y);
   canvas.style.cursor = ui.buildType ? 'crosshair' : hover ? 'pointer' : 'default';
+}
+
+// Новая эпоха меняет землю, фон страницы, миниатюры зданий и значки войск
+function applyEraLook() {
+  world.sand = makeSand(11, world.water, S.era);
+  makeThumbs();
+  if (window.setBackdropEra) setBackdropEra(S.era);
+  document.body.dataset.era = eraLook(S.era);
 }
 
 // ===== Пауза =====
@@ -455,7 +465,7 @@ function loop(now) {
   }
   TXT.flush();
   renderHUD();
-  if (!game.paused) drawNarrators(now / 1000);
+  if (!game.paused) { drawNarrators(now / 1000); drawScenes(now / 1000); }
   saveT += realDt;
   if (saveT > 3) { saveGame(); saveT = 0; }
   requestAnimationFrame(loop);
@@ -468,6 +478,8 @@ TXT.init();
 initUI();
 ensureExchangeFunds();
 initTutorial();
+applyEraLook();
+refreshUI();
 fit();
 addEventListener('resize', fit);
 MOBILE_MQ.addEventListener('change', fit);

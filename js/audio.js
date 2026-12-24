@@ -99,6 +99,7 @@ function sfx(name) {
     case 'cash':    noise(0.05, { filter: 'highpass', freq: 3000, vol: 0.12 }); tone(1319, 0.07, { vol: 0.08 }); tone(1760, 0.2, { vol: 0.08, delay: 0.07 }); break;
     case 'ready':   tone(392, 0.08, { vol: 0.08 }); tone(587, 0.14, { vol: 0.08, delay: 0.08 }); break;
     case 'goal':    notes([523, 659, 784], 0.09, { vol: 0.08, dur: 0.12 }); tone(1047, 0.45, { vol: 0.09, delay: 0.27 }); break;
+    case 'era':     notes([392, 523, 659, 784, 1047, 1319], 0.1, { vol: 0.09, dur: 0.2 }); notes([523, 659, 784], 0.02, { type: 'triangle', vol: 0.12, dur: 1.2, delay: 0.65 }); noise(0.6, { filter: 'highpass', freq: 4000, vol: 0.06, delay: 0.65 }); break;
     case 'news':    tone(880, 0.06, { type: 'sine', vol: 0.15 }); tone(1175, 0.1, { type: 'sine', vol: 0.15, delay: 0.08 }); break;
     case 'error':   tone(170, 0.14, { type: 'sawtooth', vol: 0.07 }); tone(125, 0.18, { type: 'sawtooth', vol: 0.07, delay: 0.12 }); break;
     case 'shot':    noise(0.07, { filter: 'highpass', freq: 1400, vol: 0.13 }); tone(900, 0.04, { slide: 200, vol: 0.03 }); break;

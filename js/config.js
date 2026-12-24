@@ -3,7 +3,6 @@ const TILE = 16;
 const COLS = 28, ROWS = 16;
 const W = COLS * TILE, H = ROWS * TILE;
 
-const MAX_LEVEL = 3;
 const SAVE_KEY = 'sheikh-empire-save-v1';
 
 // Здания: размер в тайлах, цена и время стройки для уровней 1..3
@@ -25,10 +24,10 @@ const BUILDINGS = {
 };
 const BUILD_ORDER = ['derrick', 'storage', 'exchange', 'tower', 'barracks', 'garage'];
 
-// Сколько зданий можно иметь на уровне дворца 1, 2, 3
+// Сколько зданий можно иметь на уровне дворца 1, 2, 3... (дальше — как в последнем столбце)
 const LIMITS = {
-  palace: [1, 1, 1], derrick: [2, 4, 6], storage: [1, 2, 3],
-  exchange: [1, 1, 1], tower: [1, 2, 4], barracks: [1, 2, 2], garage: [0, 1, 2],
+  palace: [1], derrick: [2, 4, 6, 6, 7, 7, 7, 8], storage: [1, 2, 3],
+  exchange: [1], tower: [1, 2, 4, 4, 5, 5, 5, 6], barracks: [1, 2], garage: [0, 1, 2],
 };
 
 const DERRICK_RATE   = [0.16, 0.32, 0.55];  // баррелей в секунду
@@ -53,6 +52,7 @@ const ENEMIES = {
   bandit:    { name: 'Разбойник',            hp: 50,  dmg: 7,  range: 10, rate: 1.1, speed: 22, bounty: 30 },
   gunman:    { name: 'Налётчик с винтовкой', hp: 38,  dmg: 7,  range: 48, rate: 1.0, speed: 20, bounty: 50 },
   technical: { name: 'Пикап с пулемётом',    hp: 170, dmg: 10, range: 54, rate: 1.5, speed: 30, bounty: 200 },
+  elite:     { name: 'Тяжёлая техника',      hp: 380, dmg: 20, range: 62, rate: 1.1, speed: 20, bounty: 600 },
 };
 
 const TOWER_STATS = { dmg: [5, 8, 12], range: [64, 76, 90], rate: 2, hp: [300, 450, 650] };

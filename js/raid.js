@@ -3,7 +3,7 @@
 // Армия и сторожевые вышки защищают базу.
 
 const raid = {
-  active: false, raiders: [], warned: false,
+  active: false, raiders: [], warned: false, faction: null,
   stolen: 0, cash: 0, sabotaged: 0, killed: 0, bounty: 0, lost: 0,
 };
 
@@ -21,22 +21,30 @@ function raidTick(dt) {
   if (S.war.raidNext <= 0) startRaid();
 }
 
-function startRaid() {
+// кто нападает: разбойники или заморский десант (faction = 'burger')
+const foeWord = () => raid.faction ? 'десантников' : 'разбойников';
+const foeWho = () => raid.faction ? 'Десантники' : 'Разбойники';
+
+function startRaid(faction = null) {
   const pl = palaceLvl();
-  const n = Math.min(RAID_MAX[pl - 1], 2 + pl + S.war.raidCount);
-  const power = RAID_POWER[pl - 1];
-  const gun = S.war.raidCount >= 1 ? Math.floor(n / 3) : 0;
+  raid.faction = faction;
+  const n = faction ? raidMax() : Math.min(raidMax(), 2 + pl + S.war.raidCount);
+  const power = raidPower() * (faction ? 1.15 : 1);
+  const gun = faction ? Math.floor(n * 0.6) : S.war.raidCount >= 1 ? Math.floor(n / 3) : 0;
   const saboteurs = S.war.raidCount >= 1 ? Math.max(1, Math.floor(n / 4)) : 0;
   const kinds = [];
   for (let i = 0; i < n - gun; i++) kinds.push('bandit');
   for (let i = 0; i < gun; i++) kinds.push('gunman');
-  for (let i = 0; i < pl - 1; i++) kinds.push('technical');
+  for (let i = 0; i < Math.min(3, pl - 1); i++) kinds.push('technical');
+  // с каждой эпохой в отрядах всё больше тяжёлой техники
+  for (let i = 0; i < Math.min(3, S.era - 1) + (faction ? 1 : 0); i++) kinds.push('elite');
   const side = Math.random() < 0.5 ? -1 : 1;
   const baseY = (3 + Math.random() * 9) * TILE;
   raid.raiders = kinds.map((k, i) => {
     const x = side < 0 ? -10 - i * 6 : W + 10 + i * 6;
     const y = Math.max(20, Math.min(H - 6, baseY + (Math.random() * 2 - 1) * 40));
     const r = makeFighter('raid', k, x, y, undefined, power);
+    r.skin = skinFor(k, S.era, faction);
     // первые разбойники-пехотинцы в отряде — диверсанты
     r.mode = k === 'bandit' && i < saboteurs ? 'sabotage' : 'steal';
     r.side = side; r.carry = 0; r.cash = 0; r.work = 0; r.goal = null;
@@ -46,17 +54,17 @@ function startRaid() {
   raid.active = true;
   raid.stolen = 0; raid.cash = 0; raid.sabotaged = 0;
   raid.killed = 0; raid.bounty = 0; raid.lost = 0;
-  S.war.raidCount++;
+  if (!faction) S.war.raidCount++;
   for (const u of S.units) { arm(u); u.target = null; }
   sfx('drums');
-  toast(`⚔ Набег! ${kinds.length} разбойников идут на базу` +
+  toast(`⚔ ${faction ? 'Десант Гамбургерии' : 'Набег'}! ${kinds.length} ${foeWord()} идут на базу` +
     (saboteurs ? `, среди них диверсанты (${saboteurs}) — береги вышки!` : ''));
 }
 
 function onRaiderDeath(r) {
-  const b = ENEMIES[r.kind].bounty;
+  const b = nice(ENEMIES[r.kind].bounty * costScale() * (raid.faction ? 2 : 1));
   raid.killed++; raid.bounty += b; S.usd += b;
-  floatText(r.x, r.y - 14, `+$${b}`, '#8fe58a');
+  floatText(r.x, r.y - 14, `+$${fmt(b)}`, '#8fe58a');
   // отобранная добыча возвращается
   if (r.carry > 0) { S.oil = Math.min(oilCap(), S.oil + Math.floor(r.carry)); r.carry = 0; }
   if (r.cash > 0) { S.usd += Math.floor(r.cash); r.cash = 0; }
@@ -103,6 +111,7 @@ function reach(r, b, dt) {
 function updateRaid(dt) {
   const defenders = S.units.filter(alive);
   const loot = lootTargets();
+  const oilK = oilScale(), cashK = costScale();
   const sabo = sabotageTargets();
 
   for (const r of raid.raiders) {
@@ -138,15 +147,15 @@ function updateRaid(dt) {
       }
       if (reach(r, r.goal, dt)) {
         if (r.goalKind === 'oil') {
-          let take = Math.min(STEAL_RATE * dt, RAID_CARRY - r.carry);
+          let take = Math.min(STEAL_RATE * oilK * dt, RAID_CARRY * oilK - r.carry);
           if (r.goal.type === 'derrick') { take = Math.min(take, r.goal.buffer); r.goal.buffer -= take; }
           else { take = Math.min(take, S.oil); S.oil -= take; }
           r.carry += take;
-          if (r.carry >= RAID_CARRY - 0.01) r.mode = 'flee';
+          if (r.carry >= RAID_CARRY * oilK - 0.01) r.mode = 'flee';
         } else {
-          const take = Math.min(CASH_RATE * dt, CASH_CARRY - r.cash, S.usd);
+          const take = Math.min(CASH_RATE * cashK * dt, CASH_CARRY * cashK - r.cash, S.usd);
           S.usd -= take; r.cash += take;
-          if (r.cash >= CASH_CARRY - 0.01) r.mode = 'flee';
+          if (r.cash >= CASH_CARRY * cashK - 0.01) r.mode = 'flee';
         }
       }
     } else {
@@ -202,15 +211,15 @@ function endRaid() {
   let msg;
   if (repelled) {
     S.war.defended++;
-    msg = `🛡 Набег отбит! Побеждено разбойников: ${raid.killed}, награда $${fmt(raid.bounty)}`;
+    msg = `🛡 Набег отбит! Побеждено ${foeWord()}: ${raid.killed}, награда $${fmt(raid.bounty)}`;
   } else if (!damage) {
-    msg = 'Разбойники ничего не нашли и ушли. Набег не засчитан как отбитый — их никто не остановил';
+    msg = foeWho() + ' ничего не нашли и ушли. Набег не засчитан как отбитый — их никто не остановил';
   } else {
     const parts = [];
     if (oil) parts.push(`унесли ${fmt(oil)} бар. нефти`);
     if (cash) parts.push(`украли $${fmt(cash)}`);
     if (sab) parts.push(`сломали вышек: ${sab}`);
-    msg = `Разбойники ${parts.join(', ')}. Побеждено: ${raid.killed}`;
+    msg = `${foeWho()} ${parts.join(', ')}. Побеждено: ${raid.killed}`;
   }
   if (raid.lost) msg += `. Потери: ${raid.lost}`;
   sfx(repelled ? 'goal' : 'error');

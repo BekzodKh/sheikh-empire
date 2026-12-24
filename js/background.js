@@ -11,16 +11,24 @@
   const bctx2 = base.getContext('2d');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const SKY = ['#0b0820', '#120c2c', '#1c1138', '#2a1642', '#3c1b4a', '#55204c', '#72284c',
-               '#923346', '#b0443e', '#cb5e38', '#e07d38', '#eea042'];
-  const FAR = '#6a2c46', MID = '#3c1830', NEAR = '#1e0c18';
+  // небо и дюны по эпохам: закат 1930-х → розовый закат 70-х → огни большого города → бирюза → неон
+  const SUNSET = ['#0b0820', '#120c2c', '#1c1138', '#2a1642', '#3c1b4a', '#55204c', '#72284c',
+                  '#923346', '#b0443e', '#cb5e38', '#e07d38', '#eea042'];
+  const THEMES = [
+    { sky: SUNSET, far: '#6a2c46', mid: '#3c1830', near: '#1e0c18' },
+    { sky: SUNSET, far: '#7a3040', mid: '#44202c', near: '#220f16' },
+    { sky: ['#060a1c', '#0a1230', '#101c44', '#182a58', '#24386a', '#384678', '#56527e', '#7c5e7c', '#a46c74', '#c87e68', '#e4965e', '#f6b45c'], far: '#2c3a5c', mid: '#18223e', near: '#0c1224' },
+    { sky: ['#04121c', '#062230', '#083444', '#0c4858', '#125e6c', '#1c7680', '#2e9094', '#48a8a4', '#6cc0b2', '#98d6be', '#c4e8c8', '#ecf6d0'], far: '#1c5a68', mid: '#0e3844', near: '#061e28' },
+    { sky: ['#05030f', '#0a0620', '#120a34', '#1c0e4a', '#2a1262', '#3c167a', '#541a8e', '#70209c', '#8e2aa4', '#ae38a8', '#cc4eaa', '#e86cb0'], far: '#2e1260', mid: '#180a3a', near: '#0a0420' },
+  ];
+  let look = 0, FAR = THEMES[0].far, MID = THEMES[0].mid, NEAR = THEMES[0].near;
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
   let w = 0, h = 0, horizon = 0, stars = [], jacks = [], flare = null, seed = 1;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
   const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  const SKY_RGB = SKY.map(hex);
+  let SKY_RGB = SUNSET.map(hex);
 
   // профили дюн: высота земли для каждого столбца
   const dune = (x, y0, a1, f1, p1, a2, f2, p2) => Math.round(y0 + a1 * Math.sin(x * f1 + p1) + a2 * Math.sin(x * f2 + p2));
@@ -113,6 +121,41 @@
     }
   }
 
+  // Силуэт города на горизонте: чем дальше эпоха, тем выше башни
+  function drawSkyline(g, s) {
+    if (look < 1) return;
+    seed = 99;
+    const n = look === 1 ? 9 : 34, glow = ['', '#ffcf6a', '#ffe08a', '#7cf0ff', '#ff7ae0'][look];
+    for (let i = 0; i < n; i++) {
+      const x = Math.round((i + rnd() * 0.8) / n * w), mid = 1 - Math.abs(x / w - 0.5) * 1.3;
+      const bw = Math.round((4 + rnd() * 6) * s), bh = Math.round((look === 1 ? 8 + rnd() * 10 : 14 + rnd() * 30 + mid * (look * 14)) * s), y = farY(x) + 4 - bh;
+      g.fillStyle = i % 2 ? FAR : MID;
+      if (look >= 3 && i % 3 === 0) for (let k = 0; k < bh; k++) g.fillRect(x + Math.round(Math.sin(k * 0.07 / s + i) * 3 * s), y + k, Math.max(1, Math.round(bw * (0.35 + 0.65 * k / bh))), 1);
+      else { g.fillRect(x, y, bw, bh); if (i % 4 === 1) g.fillRect(x + (bw >> 1), y - 7 * s, 1, 7 * s); if (i % 4 === 2) for (let k = 0; k < bw; k++) g.fillRect(x + k, y - Math.floor(k / 2), 1, Math.ceil(k / 2)); }
+      g.fillStyle = glow;
+      for (let k = 0; k < bh * bw / 26; k++) { const wx = x + 1 + Math.floor(rnd() * Math.max(1, bw - 2)), wy = y + 3 + Math.floor(rnd() * (bh - 4)); if (wy < farY(wx)) g.fillRect(wx, wy, 1, 1); }
+    }
+    if (look < 2) return;
+    // самая высокая башня-игла
+    const cx = Math.round(w * 0.62), gy = farY(cx) + 4, H0 = Math.round(h * (look === 2 ? 0.42 : 0.52));
+    g.fillStyle = MID;
+    for (let k = 0; k < H0; k++) { const q = k / H0, half = Math.round((q < 0.25 ? 6 : q < 0.5 ? 4.4 : q < 0.72 ? 2.8 : q < 0.88 ? 1.4 : 0.4) * s); g.fillRect(cx - half, gy - k, half * 2 + 1, 1); }
+    g.fillStyle = glow; for (let k = 4; k < H0 * 0.86; k += 4) g.fillRect(cx - (k % 8 ? 1 : 0), gy - k, 2, 1);
+    if (look >= 4) for (let a = 0; a < 6.28; a += 0.02) if (Math.sin(a) > -0.3) g.fillRect(Math.round(cx + Math.cos(a) * 26 * s), Math.round(gy - H0 * 0.7 + Math.sin(a) * 5 * s), 1, 1);
+  }
+
+  // Летающие огни над городом
+  function drawFlyers(g, t) {
+    if (look < 2) return;
+    const cols = [['#fff', '#ff5a4a'], ['#d8fbff', '#ffcf4a'], ['#3cffe0', '#ff4ad0']][look - 2];
+    for (let i = 0; i < (look === 2 ? 2 : 7); i++) {
+      const d = i % 2 ? -1 : 1, x = ((t * (5 + i * 2) + i * 71) % (w + 40)) - 20, y = Math.round(h * (0.2 + (i * 0.37 % 0.4)));
+      const X = Math.round(d > 0 ? x : w - x);
+      g.fillStyle = cols[0]; g.fillRect(X, y, 3, 1);
+      g.fillStyle = cols[1]; g.fillRect(X - d * 2, y, 1, 1);
+    }
+  }
+
   function buildBase() {
     const g = bctx2;
     base.width = w; base.height = h;
@@ -134,9 +177,10 @@
     drawSun(g, sunX, horizon - Math.round(sunR * 0.25), sunR);
     drawMoon(g, Math.round(w * 0.9), Math.round(h * 0.13), Math.max(5, Math.round(h * 0.04)));
 
+    const s = Math.max(1, Math.round(h / 220));
+    drawSkyline(g, s);
     fillGround(g, farY, FAR);
     fillGround(g, midY, MID);
-    const s = Math.max(1, Math.round(h / 220));
     drawPalace(g, Math.round(w * 0.88), midY(Math.round(w * 0.88)) + 2, s, MID);
     [0.03, 0.27, 0.66, 0.74, 0.97].forEach((fx, i) => {
       const x = Math.round(w * fx);
@@ -241,6 +285,7 @@
     }
     for (const j of jacks) drawJack(vctx, j, t);
     drawFlare(vctx, flare, t);
+    drawFlyers(vctx, t);
     drawCaravan(vctx, t);
   }
 
@@ -253,6 +298,14 @@
     buildBase();
     render(performance.now() / 1000);
   }
+
+  // вызывается игрой при смене эпохи
+  window.setBackdropEra = era => {
+    look = Math.min(era, THEMES.length - 1);
+    const T = THEMES[look];
+    SKY_RGB = T.sky.map(hex); FAR = T.far; MID = T.mid; NEAR = T.near;
+    resize();
+  };
 
   let last = 0;
   function tick(now) {

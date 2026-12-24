@@ -448,7 +448,7 @@ function buildingSprite(type, lvl, t) {
   const key = type + lvl;
   const c = spriteCache[key] || (spriteCache[key] = makeCanvas(T.w * TILE + 8, T.h * TILE + 12));
   const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
-  drawBuilding(g, type, 4, 12, lvl, t, { fill: 0.8, trend: 1 });
+  drawBuilding(g, type, 4, 12, lvl, t, { fill: 0.8, trend: 1, era: 1 });
   return c;
 }
 function big(img, x, y, k, alpha = 1) {
