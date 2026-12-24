@@ -6,11 +6,11 @@ const ui = { selected: null, buildType: null, overlay: null, lastPanel: '', last
 const BIG = ['млн', 'млрд', 'трлн', 'квдрлн', 'квнтлн'];
 function fmt(n) {
   n = Math.floor(n);
-  if (n < 1e6) return n.toLocaleString('ru-RU');
+  if (n < 1e6) return n.toLocaleString(LOCALE[lang]);
   const g = Math.floor(Math.log10(n) / 3 + 1e-9);
   const v = n / Math.pow(10, g * 3);
-  const s = (v >= 100 ? Math.floor(v) : v >= 10 ? Math.floor(v * 10) / 10 : Math.floor(v * 100) / 100).toLocaleString('ru-RU');
-  return g - 2 < BIG.length ? `${s} ${BIG[g - 2]}` : `${s}·10^${g * 3}`;
+  const s = (v >= 100 ? Math.floor(v) : v >= 10 ? Math.floor(v * 10) / 10 : Math.floor(v * 100) / 100).toLocaleString(LOCALE[lang]);
+  return g - 2 < BIG.length ? `${s} ${L(BIG[g - 2])}` : `${s}·10^${g * 3}`;
 }
 const $ = (id) => document.getElementById(id);
 
@@ -139,8 +139,8 @@ function onAction(e) {
     case 'general': S.helpers.generalOn = !S.helpers.generalOn; break;
     case 'reset':
       // подтверждение вторым нажатием (системный confirm() в некоторых окнах заблокирован)
-      if (ui.resetArmed && Date.now() - ui.resetArmed < 4000) { resetGame(); ui.selected = null; ui.resetArmed = 0; toast('Новая игра началась'); }
-      else { ui.resetArmed = Date.now(); toast('Нажми «Начать заново» ещё раз, чтобы стереть прогресс'); }
+      if (ui.resetArmed && Date.now() - ui.resetArmed < 4000) { resetGame(); ui.selected = null; ui.resetArmed = 0; toast(L('Новая игра началась')); }
+      else { ui.resetArmed = Date.now(); toast(L('Нажми «Начать заново» ещё раз, чтобы стереть прогресс')); }
       break;
   }
   refreshUI();
@@ -161,17 +161,17 @@ function renderHUD() {
   setText('priceText', `$${priceText(1)} ${tr >= 0 ? '▲' : '▼'}`);
   $('priceText').className = tr >= 0 ? 'up' : 'down';
   setText('armyText', `${armyUsed()} / ${armyCap()}`);
-  setText('btnPause', game.paused ? '▶ Играть' : '⏸ Пауза');
+  setText('btnPause', game.paused ? L('▶ Играть') : L('⏸ Пауза'));
   $('btnPause').classList.toggle('on', !!game.paused);
-  setText('btnSound', 'Звук');
-  setText('btnMusic', 'Музыка');
+  setText('btnSound', L('Звук'));
+  setText('btnMusic', L('Музыка'));
   $('btnSound').classList.toggle('off', !sound.on);
   $('btnMusic').classList.toggle('off', !sound.music);
   let alert = '';
   if (game.mode === 'home') {
-    if (raid.active) alert = `⚔ ${raid.faction ? 'Десант! Врагов' : 'Набег! Разбойников'}: ${raid.raiders.filter(alive).length}`;
-    else if (S.foreign.landing > 0) alert = `⚠ Десант через ${Math.ceil(S.foreign.landing)} с`;
-    else if (raidsEnabled() && S.war.raidNext <= 15) alert = `⚠ Набег через ${Math.ceil(S.war.raidNext)} с`;
+    if (raid.active) alert = `⚔ ${raid.faction ? L('Десант! Врагов') : L('Набег! Разбойников')}: ${raid.raiders.filter(alive).length}`;
+    else if (S.foreign.landing > 0) alert = L`⚠ Десант через ${Math.ceil(S.foreign.landing)} с`;
+    else if (raidsEnabled() && S.war.raidNext <= 15) alert = L`⚠ Набег через ${Math.ceil(S.war.raidNext)} с`;
   }
   setText('alert', alert);
   $('alert').style.display = alert ? '' : 'none';
@@ -191,7 +191,7 @@ function deployBarHTML() {
     return `<button class="bb ${battle.selected === k ? 'active' : ''}" data-act="deploy:${k}" ${n ? '' : 'disabled'}>
       <img class="px" src="${ui.unitIcons[k]}">
       <span class="n">${unitName(k)}</span>
-      <span class="cnt">в резерве: ${n}</span>
+      <span class="cnt">${L`в резерве: ${n}`}</span>
     </button>`;
   }).join('');
 }
@@ -209,9 +209,9 @@ function homeBarHTML() {
     </button>`;
   }).join('') + `<button class="bb war" data-act="warmap" ${war ? 'disabled' : ''}>
       <img class="px" src="${ui.icons.army}">
-      <span class="n">Поход</span>
+      <span class="n">${L`Поход`}</span>
       <span class="c">⚔</span>
-      <span class="cnt">${war || 'Атаковать врагов'}</span>
+      <span class="cnt">${war || L('Атаковать врагов')}</span>
     </button>`;
 }
 
@@ -230,11 +230,11 @@ function panelHTML() {
   if (game.mode === 'battle') return battlePanelHTML();
   if (ui.buildType) {
     const T = BUILDINGS[ui.buildType];
-    return `<h2>Стройка: ${T.name}</h2>
+    return `<h2>${L`Стройка: ${T.name}`}</h2>
       <p class="desc">${T.desc}</p>
-      <ul class="stats"><li>Цена: <b>$${fmt(T.costs[0])}</b></li><li>Время: ${T.times[0]} с</li><li>Размер: ${T.w}×${T.h}</li></ul>
-      <p class="tip">Кликни по песку, чтобы поставить здание. Правая кнопка мыши или Esc — отмена.</p>
-      <button class="wide" data-act="cancel">Отмена</button>`;
+      <ul class="stats"><li>${L`Цена: <b>$${fmt(T.costs[0])}</b>`}</li><li>${L`Время: ${T.times[0]} с`}</li><li>${L`Размер: ${T.w}×${T.h}`}</li></ul>
+      <p class="tip">${L`Кликни по песку, чтобы поставить здание. Правая кнопка мыши или Esc — отмена.`}</p>
+      <button class="wide" data-act="cancel">${L`Отмена`}</button>`;
   }
   const b = ui.selected != null ? getB(ui.selected) : null;
   if (ui.selected === 'hero') return sheikhHTML();
@@ -246,45 +246,45 @@ function armySummary() {
   for (const u of S.units) counts[u.type] = (counts[u.type] || 0) + 1;
   const items = Object.keys(UNITS).filter(t => counts[t])
     .map(t => `<span class="chip"><img class="px" src="${ui.unitIcons[t]}"> ×${counts[t]}</span>`);
-  return items.length ? `<div class="chips">${items.join('')}</div>` : '<p class="muted">Пока нет войск</p>';
+  return items.length ? `<div class="chips">${items.join('')}</div>` : `<p class="muted">${L`Пока нет войск`}</p>`;
 }
 
 function homeHTML() {
   const done = GOALS.filter((g, i) => S.goals[i]).length, all = done === GOALS.length;
-  let h = `<h2>${S.era ? eraInfo(S.era).name : 'Империя шейха'}</h2>
-    <p class="desc">${eraInfo(S.era).year}. Качай нефть, продавай её на бирже, строй казармы и собирай армию.</p>
+  let h = `<h2>${S.era ? eraInfo(S.era).name : L('Империя шейха')}</h2>
+    <p class="desc">${L`${eraInfo(S.era).year}. Качай нефть, продавай её на бирже, строй казармы и собирай армию.`}</p>
     ${eraGoalsHTML()}
-    ${all ? '' : '<h3>Задания</h3>'}<ul class="goals">`;
+    ${all ? '' : `<h3>${L`Задания`}</h3>`}<ul class="goals">`;
   if (!all) GOALS.forEach((g, i) => {
     h += `<li class="${S.goals[i] ? 'done' : ''}">${S.goals[i] ? '✔' : '◆'} ${g.text}<span>+$${fmt(g.reward)}</span></li>`;
   });
-  const next = raid.active ? 'идёт прямо сейчас!'
-    : raidsEnabled() ? `примерно через ${Math.max(1, Math.ceil(S.war.raidNext / 60))} мин` : 'после обучения и постройки биржи';
-  h += `</ul>${S.tutorial === -1 ? helpersHTML() : ''}<h3>Армия</h3>${armySummary()}
-    <ul class="stats">${S.units.length ? `<li>Сила армии: ${fmt(armyStrength())}</li>` : ''}${foreignStatus()}<li>Следующий набег: ${next}</li><li>Отбито набегов: ${S.war.defended}</li></ul>
-    <button class="wide" data-act="warmap" ${warReason() ? 'disabled' : ''}>Карта походов</button>
-    <p class="tip">Нажми на песок или WASD — ходить. Подойди к вышке, чтобы собрать нефть. Клик по зданию — управление им.</p>
-    ${finaleUnlocked() ? '<button class="wide ghost" data-act="finale" title="Посмотреть финальную песню шейха ещё раз">🎬 Смотреть финал</button>' : ''}
-    <button class="danger small" data-act="reset">Начать заново</button>`;
+  const next = raid.active ? L('идёт прямо сейчас!')
+    : raidsEnabled() ? L`примерно через ${Math.max(1, Math.ceil(S.war.raidNext / 60))} мин` : L('после обучения и постройки биржи');
+  h += `</ul>${S.tutorial === -1 ? helpersHTML() : ''}<h3>${L`Армия`}</h3>${armySummary()}
+    <ul class="stats">${S.units.length ? `<li>${L`Сила армии: ${fmt(armyStrength())}`}</li>` : ''}${foreignStatus()}<li>${L`Следующий набег: ${next}`}</li><li>${L`Отбито набегов: ${S.war.defended}`}</li></ul>
+    <button class="wide" data-act="warmap" ${warReason() ? 'disabled' : ''}>${L`Карта походов`}</button>
+    <p class="tip">${L`Нажми на песок или WASD — ходить. Подойди к вышке, чтобы собрать нефть. Клик по зданию — управление им.`}</p>
+    ${finaleUnlocked() ? `<button class="wide ghost" data-act="finale" title="${L`Посмотреть финальную песню шейха ещё раз`}">${L`🎬 Смотреть финал`}</button>` : ''}
+    <button class="danger small" data-act="reset">${L`Начать заново`}</button>`;
   return h;
 }
 
 function buildingHTML(b) {
   const T = BUILDINGS[b.type];
   let h = `<div class="ph"><img class="px" src="${ui.thumbs[b.type]}"><div><h2>${T.name}</h2>
-    <div class="lvl">Уровень ${b.lvl}${b.type === 'palace' || b.type === 'derrick' || b.type === 'storage' ? ` · удвоение на ${nextMilestone(b.lvl)}` : ''}</div></div></div>
+    <div class="lvl">${L`Уровень ${b.lvl}${b.type === 'palace' || b.type === 'derrick' || b.type === 'storage' ? ` ${L`· удвоение на ${nextMilestone(b.lvl)}`}` : ''}`}</div></div></div>
     <p class="desc">${T.desc}</p>`;
   if (b.state !== 'ready') {
     const p = 1 - b.timer / b.total;
-    h += `<div class="status">${b.state === 'building' ? 'Строится' : 'Улучшается до ' + (b.lvl + 1) + ' ур.'}: осталось ${Math.ceil(b.timer)} с</div>
+    h += `<div class="status">${L`${b.state === 'building' ? L('Строится') : L`Улучшается до ${b.lvl + 1} ур.`}: осталось ${Math.ceil(b.timer)} с`}</div>
       <div class="prog"><div style="width:${(p * 100).toFixed(0)}%"></div></div>`;
   }
   if (b.state !== 'building') h += typeBlock(b);
   const u = upgradeInfo(b);
   if (b.state !== 'building') h += `<div class="gain">${upgradeGain(b)}</div>`;
-  h += `<button class="wide" data-act="upgrade" ${u.reason ? 'disabled' : ''}>Улучшить до ${b.lvl + 1} ур.: $${fmt(u.cost)} · ${u.time} с</button>`;
+  h += `<button class="wide" data-act="upgrade" ${u.reason ? 'disabled' : ''}>${L`Улучшить до ${b.lvl + 1} ур.: $${fmt(u.cost)} · ${u.time} с`}</button>`;
   if (u.reason) h += `<div class="why">${u.reason}</div>`;
-  h += `<button class="wide ghost" data-act="close">Закрыть</button>`;
+  h += `<button class="wide ghost" data-act="close">${L`Закрыть`}</button>`;
   return h;
 }
 
@@ -292,20 +292,20 @@ function buildingHTML(b) {
 function upgradeGain(b) {
   const l = b.lvl, n = l + 1, to = (a, c, unit) => `${fmt(a)} → <b>${fmt(c)}</b> ${unit}`;
   switch (b.type) {
-    case 'derrick':  return 'Добыча: ' + to(derrickRate(l) * 60, derrickRate(n) * 60, 'бар./мин');
-    case 'storage':  return 'Вместимость: ' + to(storageCap(l), storageCap(n), 'бар.');
-    case 'palace':   return 'Хранит: ' + to(palaceCap(l), palaceCap(n), 'бар.') + '<br>Открывает уровни остальных зданий';
-    case 'exchange': return n <= 3 ? `Комиссия: ${Math.round(exchangeFeeAt(l) * 100)}% → <b>${Math.round(exchangeFeeAt(n) * 100)}%</b>` : `Цена нефти: <b>+${Math.round((PRICE_G - 1) * 100)}%</b>`;
-    case 'tower':    return 'Урон: ' + to(towerDmg(l), towerDmg(n), '');
-    default:         return n <= 3 ? 'Место для армии: ' + to(armySpace(b.type, l), armySpace(b.type, n), '') : `${b.type === 'barracks' ? 'Пехота' : 'Техника'} сильнее на <b>${Math.round((POWER_G - 1) * 100)}%</b>`;
+    case 'derrick':  return L('Добыча: ') + to(derrickRate(l) * 60, derrickRate(n) * 60, L('бар./мин'));
+    case 'storage':  return L('Вместимость: ') + to(storageCap(l), storageCap(n), L('бар.'));
+    case 'palace':   return L('Хранит: ') + to(palaceCap(l), palaceCap(n), L('бар.')) + L`<br>Открывает уровни остальных зданий`;
+    case 'exchange': return n <= 3 ? L`Комиссия: ${Math.round(exchangeFeeAt(l) * 100)}% → <b>${Math.round(exchangeFeeAt(n) * 100)}%</b>` : L`Цена нефти: <b>+${Math.round((PRICE_G - 1) * 100)}%</b>`;
+    case 'tower':    return L('Урон: ') + to(towerDmg(l), towerDmg(n), '');
+    default:         return n <= 3 ? L('Место для армии: ') + to(armySpace(b.type, l), armySpace(b.type, n), '') : L`${b.type === 'barracks' ? L('Пехота') : L('Техника')} сильнее на <b>${Math.round((POWER_G - 1) * 100)}%</b>`;
   }
 }
 
 // Чего не хватает до следующей эпохи
 function eraGoalsHTML() {
   const e = eraInfo(S.era + 1);
-  return `<h3>Впереди: ${e.year}, «${e.name}»</h3><ul class="goals">` + eraNeeds(S.era + 1).map(n =>
-    `<li class="${n.ok ? 'done' : ''}">${n.ok ? '✔' : '◆'} ${BUILDINGS[n.type].name} ${n.lvl} ур.${n.n > 1 ? ` ×${n.n}` : ''}<span>${n.have} / ${n.n}</span></li>`).join('') + '</ul>';
+  return `<h3>${L`Впереди: ${e.year}, «${e.name}»`}</h3><ul class="goals">` + eraNeeds(S.era + 1).map(n =>
+    `<li class="${n.ok ? 'done' : ''}">${L`${n.ok ? '✔' : '◆'} ${BUILDINGS[n.type].name} ${n.lvl} ур.${n.n > 1 ? ` ×${n.n}` : ''}`}<span>${n.have} / ${n.n}</span></li>`).join('') + '</ul>';
 }
 
 // Имена войск меняются с эпохой
@@ -315,56 +315,56 @@ const UNIT_NAMES = {
   jeep:     ['Джип с пулемётом', 'Боевой джип', 'Броневик', 'Ховер-джип', 'Гравицикл'],
   tank:     ['Старый танк', 'Танк', 'Современный танк', 'Ховер-танк', 'Плазменный танк'],
 };
-function unitName(k) { return UNIT_NAMES[k][eraLook(S.era)]; }
+function unitName(k) { return L(UNIT_NAMES[k][eraLook(S.era)]); }
 
 function typeBlock(b) {
   const l = b.lvl;
   switch (b.type) {
     case 'palace':
-      return `<ul class="stats"><li>Хранит нефти: ${fmt(palaceCap(l))}</li>` +
+      return `<ul class="stats"><li>${L`Хранит нефти: ${fmt(palaceCap(l))}`}</li>` +
         BUILD_ORDER.map(t => `<li>${BUILDINGS[t].name}: ${countType(t)} / ${limitFor(t)}</li>`).join('') + '</ul>';
     case 'derrick':
-      return (b.broken ? `<div class="broken">🔥 Вышку сломали диверсанты — она не качает нефть.
-          ${b.repairing ? `Ремонт: ${Math.ceil(b.brokenT)} с` : `Починится сама через ${Math.ceil(b.brokenT)} с.`}</div>
-          ${b.repairing ? '' : `<button class="wide" data-act="repair" ${S.usd < repairCost(b) ? 'disabled' : ''}>Починить за $${fmt(repairCost(b))} (${REPAIR_TIME} с)</button>`}` : '') +
-        `<ul class="stats"><li>Добыча: ${fmt(Math.round(derrickOut(b) * 60))} бар./мин</li>
-        <li>Накоплено: ${fmt(b.buffer)} / ${fmt(derrickBuffer(l))}</li></ul>
-        <button class="green wide" data-act="collect" ${b.buffer < 1 ? 'disabled' : ''}>Собрать ${fmt(b.buffer)} бар.</button>`;
+      return (b.broken ? `<div class="broken">${L`🔥 Вышку сломали диверсанты — она не качает нефть.
+          ${b.repairing ? L`Ремонт: ${Math.ceil(b.brokenT)} с` : L`Починится сама через ${Math.ceil(b.brokenT)} с.`}`}</div>
+          ${b.repairing ? '' : `<button class="wide" data-act="repair" ${S.usd < repairCost(b) ? 'disabled' : ''}>${L`Починить за $${fmt(repairCost(b))} (${REPAIR_TIME} с)`}</button>`}` : '') +
+        `<ul class="stats"><li>${L`Добыча: ${fmt(Math.round(derrickOut(b) * 60))} бар./мин`}</li>
+        <li>${L`Накоплено: ${fmt(b.buffer)} / ${fmt(derrickBuffer(l))}`}</li></ul>
+        <button class="green wide" data-act="collect" ${b.buffer < 1 ? 'disabled' : ''}>${L`Собрать ${fmt(b.buffer)} бар.`}</button>`;
     case 'tower':
-      return `<ul class="stats"><li>Урон: ${fmt(towerDmg(l))} × ${TOWER_STATS.rate} в секунду</li>
-        <li>Дальность: ${Math.round(towerRange(l) / TILE * 10) / 10} клетки</li></ul>`;
+      return `<ul class="stats"><li>${L`Урон: ${fmt(towerDmg(l))} × ${TOWER_STATS.rate} в секунду`}</li>
+        <li>${L`Дальность: ${Math.round(towerRange(l) / TILE * 10) / 10} клетки`}</li></ul>`;
     case 'storage':
-      return `<ul class="stats"><li>Вместимость: +${fmt(storageCap(l))} бар.</li>
-        <li>Всего нефти: ${fmt(S.oil)} / ${fmt(oilCap())}</li></ul>`;
+      return `<ul class="stats"><li>${L`Вместимость: +${fmt(storageCap(l))} бар.`}</li>
+        <li>${L`Всего нефти: ${fmt(S.oil)} / ${fmt(oilCap())}`}</li></ul>`;
     case 'exchange': {
       const tr = priceTrend(), fee = exchangeFeeAt(l), step = tradeStep(), bonus = priceBonus();
       const all = Math.floor(Math.floor(S.oil) * sellUnit());
       return `<div class="price">$${priceText(2)} <span class="${tr >= 0 ? 'up' : 'down'}">${tr >= 0 ? '▲' : '▼'} ${Math.abs(tr).toFixed(2)}</span></div>
         <canvas id="chart" width="240" height="80"></canvas>
-        <ul class="stats"><li>Комиссия: ${(fee * 100).toFixed(0)}%, при покупке ещё +${Math.round(BUY_MARKUP * 100)}%</li>${Math.abs(bonus - 1) > 0.005 ? `<li>Рынок $${S.price.toFixed(1)} × твоя надбавка ${bonus.toFixed(2).replace('.', ',')}</li>` : ''}<li>Нефть: ${fmt(S.oil)} бар.</li></ul>
+        <ul class="stats"><li>${L`Комиссия: ${(fee * 100).toFixed(0)}%, при покупке ещё +${Math.round(BUY_MARKUP * 100)}%`}</li>${Math.abs(bonus - 1) > 0.005 ? `<li>${L`Рынок $${S.price.toFixed(1)} × твоя надбавка ${decimal(bonus.toFixed(2))}`}</li>` : ''}<li>${L`Нефть: ${fmt(S.oil)} бар.`}</li></ul>
         <div class="grid">
-          <button data-act="sell:${step}">Продать ${fmt(step)}</button><button data-act="sell:${step * 10}">Продать ${fmt(step * 10)}</button>
-          <button class="green wide" data-act="sell:all">Продать всё ≈ $${fmt(all)}</button>
-          <button data-act="buy:${step}">Купить ${fmt(step)}</button><button data-act="buy:${step * 10}">Купить ${fmt(step * 10)}</button>
+          <button data-act="sell:${step}">${L`Продать ${fmt(step)}`}</button><button data-act="sell:${step * 10}">${L`Продать ${fmt(step * 10)}`}</button>
+          <button class="green wide" data-act="sell:all">${L`Продать всё ≈ $${fmt(all)}`}</button>
+          <button data-act="buy:${step}">${L`Купить ${fmt(step)}`}</button><button data-act="buy:${step * 10}">${L`Купить ${fmt(step * 10)}`}</button>
         </div>`;
     }
     case 'barracks':
     case 'garage': {
-      let h = `<ul class="stats"><li>Место для армии: +${armySpace(b.type, l)}</li><li>Армия: ${armyUsed()} / ${armyCap()}</li></ul>`;
+      let h = `<ul class="stats"><li>${L`Место для армии: +${armySpace(b.type, l)}`}</li><li>${L`Армия: ${armyUsed()} / ${armyCap()}`}</li></ul>`;
       if (b.queue.length) {
         const q = b.queue[0];
-        h += `<div class="status">Обучается: ${unitName(q.type)} (${Math.ceil(q.t)} с)${b.queue.length > 1 ? ', ещё в очереди: ' + (b.queue.length - 1) : ''}</div>`;
+        h += `<div class="status">${L`Обучается: ${unitName(q.type)} (${Math.ceil(q.t)} с)${b.queue.length > 1 ? L`, ещё в очереди: ${b.queue.length - 1}` : ''}`}</div>`;
       }
       for (const type in UNITS) {
         const U = UNITS[type];
         if (U.from !== b.type) continue;
         const r = trainReason(b, type);
         h += `<div class="unit"><img class="px" src="${ui.unitIcons[type]}">
-          <div class="ui"><b>${unitName(type)}</b><small>$${fmt(unitCost(type))} · ${U.time} с · место ${U.space}</small>
-          <small>здоровье ${fmt(U.hp * unitPower(type))} · урон ${fmt(U.dmg * unitPower(type))}${U.range > 20 ? ' · стреляет' : ''}</small></div>
-          <button data-act="train:${type}" ${r ? 'disabled' : ''}>${r || 'Обучить'}</button></div>`;
+          <div class="ui">${L`<b>${unitName(type)}</b><small>$${fmt(unitCost(type))} · ${U.time} с · место ${U.space}</small>
+          <small>здоровье ${fmt(U.hp * unitPower(type))} · урон ${fmt(U.dmg * unitPower(type))}${U.range > 20 ? L(' · стреляет') : ''}</small>`}</div>
+          <button data-act="train:${type}" ${r ? 'disabled' : ''}>${r || L('Обучить')}</button></div>`;
       }
-      h += `<button class="wide" data-act="warmap" ${warReason() ? 'disabled' : ''}>Карта походов</button>`;
+      h += `<button class="wide" data-act="warmap" ${warReason() ? 'disabled' : ''}>${L`Карта походов`}</button>`;
       return h;
     }
   }
@@ -392,5 +392,5 @@ function drawChart() {
   g.fillStyle = '#b9a582'; g.font = '10px monospace';
   g.fillText('$' + max.toFixed(0), 4, 12);
   g.fillText('$' + min.toFixed(0), 4, c.height - 4);
-  g.fillText('2 мин', c.width - 36, c.height - 4);
+  g.fillText(L('2 мин'), c.width - 36, c.height - 4);
 }

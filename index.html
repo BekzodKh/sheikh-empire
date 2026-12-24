@@ -6,19 +6,23 @@
 <meta name="claude:search" content="Пиксельная браузерная стратегия-стройка в арабской пустыне. Игрок ходит шейхом, строит нефтяные вышки, хранилища, биржу, казармы и автобазу, продаёт нефть за доллары по меняющейся цене и обучает воинов, джипы и танки. Похоже на игры жанра base builder.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1f14">
-<link rel="stylesheet" href="css/style.css?v=20261224i">
+<link rel="stylesheet" href="css/style.css?v=20261224k">
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div id="topbar">
-  <div class="res era" title="Эпоха"><span id="eraText"></span></div>
+  <div class="res era" title="Эпоха" data-i18n-title><span id="eraText"></span></div>
   <div class="res"><img id="icoOil" class="px ico" alt=""><div class="bar"><div id="oilFill"></div></div><span id="oilText"></span></div>
   <div class="res"><img id="icoUsd" class="px ico" alt=""><span id="usdText"></span></div>
-  <div class="res">Нефть: <span id="priceText"></span></div>
+  <div class="res"><span data-i18n>Нефть:</span> <span id="priceText"></span></div>
   <div class="res"><img id="icoArmy" class="px ico" alt=""><span id="armyText"></span></div>
-  <button id="btnPause" class="res tog pausebtn" title="Пауза (клавиша P)">⏸ Пауза</button>
+  <button id="btnPause" class="res tog pausebtn" title="Пауза (клавиша P)" data-i18n-title></button>
   <button id="btnSound" class="res tog"></button>
   <button id="btnMusic" class="res tog"></button>
+  <div id="langBox">
+    <button id="btnLang" class="res tog" title="Язык" data-i18n-title aria-haspopup="true" aria-expanded="false">🌐 <span id="langText"></span></button>
+    <div id="langMenu" hidden></div>
+  </div>
 </div>
 <div id="main">
   <div id="stage">
@@ -29,11 +33,11 @@
     <div id="tutorial"></div>
     <div id="pauseScreen" hidden>
       <div class="pause-card">
-        <h2>Пауза</h2>
-        <p>Нефть не качается, разбойники тоже ждут.</p>
-        <button class="green wide" id="btnResume">▶ Продолжить</button>
-        <button class="wide ghost" id="btnFinalePreview" hidden>🎬 Смотреть финал</button>
-        <p class="pause-hint">Клавиша <b>P</b> — пауза и продолжение</p>
+        <h2 data-i18n>Пауза</h2>
+        <p data-i18n>Нефть не качается, разбойники тоже ждут.</p>
+        <button class="green wide" id="btnResume" data-i18n>▶ Продолжить</button>
+        <button class="wide ghost" id="btnFinalePreview" data-i18n hidden>🎬 Смотреть финал</button>
+        <p class="pause-hint" data-i18n>Клавиша <b>P</b> — пауза и продолжение</p>
       </div>
     </div>
     <div id="finaleUI" hidden></div>
@@ -42,32 +46,35 @@
 </div>
 <div id="buildbar"></div>
 
-<script src="js/background.js?v=20261224i"></script>
-<script src="js/config.js?v=20261224i"></script>
-<script src="js/progress.js?v=20261224i"></script>
-<script src="js/textlayer.js?v=20261224i"></script>
-<script src="js/sprites/pixel.js?v=20261224i"></script>
-<script src="js/sprites/hero.js?v=20261224i"></script>
-<script src="js/sprites/units.js?v=20261224i"></script>
-<script src="js/sprites/units-eras.js?v=20261224i"></script>
-<script src="js/sprites/buildings.js?v=20261224i"></script>
-<script src="js/sprites/buildings-eras.js?v=20261224i"></script>
-<script src="js/sprites/narrator.js?v=20261224i"></script>
-<script src="js/world.js?v=20261224i"></script>
-<script src="js/economy.js?v=20261224i"></script>
-<script src="js/helpers.js?v=20261224i"></script>
-<script src="js/foreign.js?v=20261224i"></script>
-<script src="js/audio.js?v=20261224i"></script>
-<script src="js/songs.js?v=20261224i"></script>
-<script src="js/effects.js?v=20261224i"></script>
-<script src="js/combat.js?v=20261224i"></script>
-<script src="js/sheikh.js?v=20261224i"></script>
-<script src="js/raid.js?v=20261224i"></script>
-<script src="js/battle.js?v=20261224i"></script>
-<script src="js/finale.js?v=20261224i"></script>
-<script src="js/scenes.js?v=20261224i"></script>
-<script src="js/ui.js?v=20261224i"></script>
-<script src="js/tutorial.js?v=20261224i"></script>
-<script src="js/game.js?v=20261224i"></script>
+<script src="js/background.js?v=20261224k"></script>
+<script src="js/i18n.js?v=20261224k"></script>
+<script src="js/i18n/en.js?v=20261224k"></script>
+<script src="js/i18n/tr.js?v=20261224k"></script>
+<script src="js/config.js?v=20261224k"></script>
+<script src="js/progress.js?v=20261224k"></script>
+<script src="js/textlayer.js?v=20261224k"></script>
+<script src="js/sprites/pixel.js?v=20261224k"></script>
+<script src="js/sprites/hero.js?v=20261224k"></script>
+<script src="js/sprites/units.js?v=20261224k"></script>
+<script src="js/sprites/units-eras.js?v=20261224k"></script>
+<script src="js/sprites/buildings.js?v=20261224k"></script>
+<script src="js/sprites/buildings-eras.js?v=20261224k"></script>
+<script src="js/sprites/narrator.js?v=20261224k"></script>
+<script src="js/world.js?v=20261224k"></script>
+<script src="js/economy.js?v=20261224k"></script>
+<script src="js/helpers.js?v=20261224k"></script>
+<script src="js/foreign.js?v=20261224k"></script>
+<script src="js/audio.js?v=20261224k"></script>
+<script src="js/songs.js?v=20261224k"></script>
+<script src="js/effects.js?v=20261224k"></script>
+<script src="js/combat.js?v=20261224k"></script>
+<script src="js/sheikh.js?v=20261224k"></script>
+<script src="js/raid.js?v=20261224k"></script>
+<script src="js/battle.js?v=20261224k"></script>
+<script src="js/finale.js?v=20261224k"></script>
+<script src="js/scenes.js?v=20261224k"></script>
+<script src="js/ui.js?v=20261224k"></script>
+<script src="js/tutorial.js?v=20261224k"></script>
+<script src="js/game.js?v=20261224k"></script>
 </body>
 </html>

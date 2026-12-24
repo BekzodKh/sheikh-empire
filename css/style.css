@@ -340,3 +340,13 @@ body.mobile .finale-card h2 { font-size: 17px; }
 @media (max-height: 500px) { .scene-card .scene { width: auto; height: 34vh; margin: 0 auto 6px; } }
 /* окна всегда выше надписей на карте */
 #overlay, #tutorial { z-index: 5; }
+
+/* выбор языка */
+#langBox { position: relative; display: flex; }
+#langMenu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 90; min-width: 130px; padding: 4px; background: var(--panel); border: 3px solid var(--border); box-shadow: 0 6px 0 #0006; }
+#langMenu[hidden] { display: none; }
+#langMenu button { display: block; width: 100%; margin: 0; padding: 8px 12px; text-align: left; font-size: 14px; color: var(--text); background: none; border: 0; box-shadow: none; }
+#langMenu button:hover { background: #ffffff18; }
+#langMenu button.on { color: #2a1a08; background: var(--gold); }
+/* на телефоне цена нефти без подписи — чтобы кнопка языка поместилась в ту же строку */
+body.m-portrait .res > span[data-i18n] { display: none; }

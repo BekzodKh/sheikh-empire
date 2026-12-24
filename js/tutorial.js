@@ -6,20 +6,20 @@ const icon = (name) => `<img class="px ti" src="${ui.icons[name]}" alt="">`;
 const TUTORIAL = [
   {
     modal: true, title: 'Добро пожаловать, шейх!', btn: 'Далее',
-    html: () => `<p>Маллах! Я — шейх Бекзодулы. Под песками моих земель — нефть.
-      Начнём с одной вышки и маленького дворца, а закончим империей, о которой заговорит весь мир.</p>
-      <p>Управление: <b>нажми на песок</b> (или <b>WASD</b>/<b>стрелки</b>) — шейх пойдёт туда,
-      <b>нажми на здание</b> — управлять им.</p>`,
+    html: () => `<p>${L`Маллах! Я — шейх Бекзодулы. Под песками моих земель — нефть.
+      Начнём с одной вышки и маленького дворца, а закончим империей, о которой заговорит весь мир.`}</p>
+      <p>${L`Управление: <b>нажми на песок</b> (или <b>WASD</b>/<b>стрелки</b>) — шейх пойдёт туда,
+      <b>нажми на здание</b> — управлять им.`}</p>`,
   },
   {
     modal: true, title: 'Как устроена игра', btn: 'Начать',
     html: () => `<div class="flow">
-        <div>${icon('oil')}<b>Вышки</b><span>качают нефть</span></div><i>→</i>
-        <div>${icon('chart')}<b>Биржа</b><span>меняет нефть на доллары</span></div><i>→</i>
-        <div>${icon('usd')}<b>Доллары</b><span>идут на стройку и армию</span></div>
+        <div>${L`${icon('oil')}<b>Вышки</b>`}<span>${L`качают нефть`}</span></div><i>→</i>
+        <div>${L`${icon('chart')}<b>Биржа</b>`}<span>${L`меняет нефть на доллары`}</span></div><i>→</i>
+        <div>${L`${icon('usd')}<b>Доллары</b>`}<span>${L`идут на стройку и армию`}</span></div>
       </div>
-      <p>Цена нефти всё время меняется: продавай дороже — богатей быстрее.
-      Без биржи нефть не продать, поэтому первой строим именно её.</p>`,
+      <p>${L`Цена нефти всё время меняется: продавай дороже — богатей быстрее.
+      Без биржи нефть не продать, поэтому первой строим именно её.`}</p>`,
   },
   {
     text: 'Построй нефтяную биржу: нажми на неё на панели снизу, затем кликни по песку.',
@@ -41,16 +41,17 @@ const TUTORIAL = [
   {
     modal: true, title: 'Основы освоены!', btn: 'Играть',
     html: () => `<ul>
-        <li>Ставь больше вышек и нефтехранилищ — так нефть копится быстрее.</li>
-        <li>Следи за ценой вверху экрана и новостями: продавай, когда нефть дорогая.</li>
-        <li>Улучшай дворец — он открывает новые здания и уровни.</li>
-        <li>Разбойники будут нападать и красть нефть — держи армию и строй сторожевые вышки.</li>
-        <li>Кнопка «Поход» отправляет армию грабить вражеские базы.</li>
-        <li>Задания в панели «Империя шейха» дают награды в долларах.</li>
+        <li>${L`Ставь больше вышек и нефтехранилищ — так нефть копится быстрее.`}</li>
+        <li>${L`Следи за ценой вверху экрана и новостями: продавай, когда нефть дорогая.`}</li>
+        <li>${L`Улучшай дворец — он открывает новые здания и уровни.`}</li>
+        <li>${L`Разбойники будут нападать и красть нефть — держи армию и строй сторожевые вышки.`}</li>
+        <li>${L`Кнопка «Поход» отправляет армию грабить вражеские базы.`}</li>
+        <li>${L`Задания в панели «Империя шейха» дают награды в долларах.`}</li>
       </ul>`,
   },
 ];
 
+localize(TUTORIAL, 'title', 'btn', 'text');
 const GUIDED = TUTORIAL.filter(s => !s.modal);
 let tutLast = '';
 let tutVoiced = null;
@@ -75,18 +76,18 @@ function renderTutorial() {
   let html = '';
   if (st && st.modal) {
     html = `<div class="tmodal"><div class="tcard narr">
-      <div class="narr-box"><canvas class="narrator" width="120" height="132"></canvas><div class="narr-name">Шейх Бекзодулы</div></div>
+      <div class="narr-box"><canvas class="narrator" width="120" height="132"></canvas><div class="narr-name">${L`Шейх Бекзодулы`}</div></div>
       <div class="narr-text"><h2>${st.title}</h2>${st.html()}
       <div class="tbtns"><button data-tut="next">${st.btn}</button>
-      ${S.tutorial < TUTORIAL.length - 1 ? '<button class="ghost" data-tut="skip">Пропустить обучение</button>' : ''}</div></div>
+      ${S.tutorial < TUTORIAL.length - 1 ? `<button class="ghost" data-tut="skip">${L`Пропустить обучение`}</button>` : ''}</div></div>
     </div></div>`;
   } else if (st) {
-    html = `<div class="tbar"><canvas class="narrator mini" width="60" height="45" data-crop="30"></canvas><b>Шаг ${GUIDED.indexOf(st) + 1} из ${GUIDED.length}</b>
-      <span>${st.text}</span><button class="ghost small" data-tut="skip">Пропустить</button></div>`;
+    html = `<div class="tbar"><canvas class="narrator mini" width="60" height="45" data-crop="30"></canvas>${L`<b>Шаг ${GUIDED.indexOf(st) + 1} из ${GUIDED.length}</b>`}
+      <span>${st.text}</span><button class="ghost small" data-tut="skip">${L`Пропустить`}</button></div>`;
   }
   if (html !== tutLast) { $('tutorial').innerHTML = html; tutLast = html; }
   // на каждом новом шаге шейх «говорит» — двигает ртом и бормочет
-  if (st && tutVoiced !== S.tutorial) { tutVoiced = S.tutorial; narrSay('Маллах! ' + (st.title || st.text)); }
+  if (st && tutVoiced !== S.tutorial) { tutVoiced = S.tutorial; narrSay(L('Маллах! ') + (st.title || st.text)); }
   tutHighlight();
 }
 

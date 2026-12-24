@@ -118,3 +118,7 @@ const NEWS = [
   ['Мировая экономика замедляется', -0.18],
   ['Электромобили бьют рекорды продаж', -0.08],
 ];
+
+// названия и описания переводятся на язык игрока (i18n.js)
+localize(BUILDINGS, 'name', 'desc'); localize(UNITS, 'name'); localize(ENEMIES, 'name');
+localize(TARGETS, 'name', 'desc'); localize(GOALS, 'text');

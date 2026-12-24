@@ -25,9 +25,9 @@ function sheikhSpeak() {
   let i;
   do { i = Math.floor(Math.random() * SHEIKH_LINES.length); } while (i === speech.last && SHEIKH_LINES.length > 1);
   speech.last = i;
-  speech.text = SHEIKH_LINES[i];
+  speech.text = L(SHEIKH_LINES[i]);
   speech.time = 2.8;
-  sheikhVoice(speech.text);
+  sheikhVoice(SHEIKH_LINES[i]);
   burst(player.x + HB.w / 2, player.y - 20, { n: 8, colors: ['#ffd84a', '#fff3a0'], speed: 25, up: 15, g: 20, life: 0.6 });
 }
 
@@ -75,6 +75,9 @@ function stopVoice() {
   voice.bus = null; voice.nodes = [];
 }
 
+// гласные всех трёх языков сводятся к шести звукам
+const VOWEL_OF = { я: 'а', ю: 'у', ё: 'о', э: 'е', a: 'а', e: 'е', i: 'и', o: 'о', u: 'у', y: 'и', ı: 'ы', ö: 'о', ü: 'у' };
+
 function sheikhVoice(text) {
   if (!sound.ctx || !sound.on) return;
   const c = sound.ctx;
@@ -86,11 +89,11 @@ function sheikhVoice(text) {
   const base = 120 + Math.random() * 15;          // низкий мужской голос
   const vol = 0.55;
   // «Мал-лах!» — всегда первым словом, с восклицательной интонацией
-  syllable(c, t, 0.14, base * 1.25, 'а', vol, bus); t += 0.15;
-  syllable(c, t, 0.26, base * 1.05, 'а', vol, bus); t += 0.36;
+  syllable(c, t, 0.14, base * 1.25, L('а'), vol, bus); t += 0.15;
+  syllable(c, t, 0.26, base * 1.05, L('а'), vol, bus); t += 0.36;
   // дальше — тарабарщина по числу гласных в реплике
-  const rest = text.replace(/^Маллах[!.]*\s*/, '').toLowerCase();
-  const vowels = (rest.match(/[аоуиеыяюёэ]/g) || []).map(v => ({ я: 'а', ю: 'у', ё: 'о', э: 'е' }[v] || v));
+  const rest = text.replace(/^(Маллах|Mallah)[!.]*\s*/, '').toLowerCase();
+  const vowels = (rest.match(/[аоуиеыяюёэaeiouyıöü]/g) || []).map(v => VOWEL_OF[v] || v);
   const question = rest.includes('?');
   vowels.forEach((v, i) => {
     const k = i / Math.max(1, vowels.length - 1);
@@ -130,36 +133,36 @@ function drawHeroSelection(t) {
 // ===== Окно шейха =====
 function sheikhTitle() {
   const stars = Object.values(S.war.stars).reduce((a, s) => a + s, 0);
-  if ((S.war.stars.capital || 0) >= 1) return 'Повелитель всех песков';
-  if (palaceLvl() >= 3 || stars >= 9) return 'Нефтяной эмир';
-  if (palaceLvl() >= 2 || stars >= 3) return 'Шейх караванных путей';
-  return 'Шейх маленького оазиса';
+  if ((S.war.stars.capital || 0) >= 1) return L('Повелитель всех песков');
+  if (palaceLvl() >= 3 || stars >= 9) return L('Нефтяной эмир');
+  if (palaceLvl() >= 2 || stars >= 3) return L('Шейх караванных путей');
+  return L('Шейх маленького оазиса');
 }
 
 function sheikhHTML() {
   const stars = Object.values(S.war.stars).reduce((a, s) => a + s, 0);
   return `<div class="sheikh-card">
-      <div class="portrait"><img src="${SHEIKH_PORTRAIT}" alt="Портрет шейха Бекзодулы"></div>
-      <h2>Шейх Бекзодулы</h2>
+      <div class="portrait"><img src="${SHEIKH_PORTRAIT}" alt="${L`Портрет шейха Бекзодулы`}"></div>
+      <h2>${L`Шейх Бекзодулы`}</h2>
       <div class="sheikh-title">${sheikhTitle()}</div>
     </div>
     <ul class="stats">
-      <li>Казна: <b>$${fmt(S.usd)}</b></li>
-      <li>Продано нефти: ${fmt(S.stats.sold)} бар.</li>
-      <li>Армия: ${armyUsed()} / ${armyCap()}</li>
-      <li>Отбито набегов: ${S.war.defended}</li>
-      <li>Звёзд в походах: ${stars} / ${TARGETS.length * 3}</li>
+      <li>${L`Казна: <b>$${fmt(S.usd)}</b>`}</li>
+      <li>${L`Продано нефти: ${fmt(S.stats.sold)} бар.`}</li>
+      <li>${L`Армия: ${armyUsed()} / ${armyCap()}`}</li>
+      <li>${L`Отбито набегов: ${S.war.defended}`}</li>
+      <li>${L`Звёзд в походах: ${stars} / ${TARGETS.length * 3}`}</li>
     </ul>
-    <h3>Легенда</h3>
+    <h3>${L`Легенда`}</h3>
     <div class="lore">
-      <p>Шейх Бекзодулы ибн Самарканди родился в караван-сарае на Великом шёлковом пути, под изразцами цвета ночного неба. Говорят, первым его словом было «Маллах!», а вторым — «почём баррель?».</p>
-      <p>Ещё юношей он выменял верблюда на ржавую вышку, а вышку — на две новые. Так в песках появилась империя.</p>
-      <p>В его чётках 33 бусины — по одной на каждую сделку, которую он не проиграл. Тонкие усы он подравнивает раз в год, в ночь полной луны, и только у лучшего цирюльника пустыни.</p>
-      <p>Его заклятый враг — султан из Столицы, который называет нефть «чёрной водичкой». Бекзодулы поклялся взять столицу и устроить в тронном зале биржу.</p>
-      <p class="motto">«Сначала биржа — потом всё остальное»</p>
+      <p>${L`Шейх Бекзодулы ибн Самарканди родился в караван-сарае на Великом шёлковом пути, под изразцами цвета ночного неба. Говорят, первым его словом было «Маллах!», а вторым — «почём баррель?».`}</p>
+      <p>${L`Ещё юношей он выменял верблюда на ржавую вышку, а вышку — на две новые. Так в песках появилась империя.`}</p>
+      <p>${L`В его чётках 33 бусины — по одной на каждую сделку, которую он не проиграл. Тонкие усы он подравнивает раз в год, в ночь полной луны, и только у лучшего цирюльника пустыни.`}</p>
+      <p>${L`Его заклятый враг — султан из Столицы, который называет нефть «чёрной водичкой». Бекзодулы поклялся взять столицу и устроить в тронном зале биржу.`}</p>
+      <p class="motto">${L`«Сначала биржа — потом всё остальное»`}</p>
     </div>
-    <button class="green wide" data-act="talk">Поговорить</button>
-    <button class="wide" data-act="close">Закрыть</button>`;
+    <button class="green wide" data-act="talk">${L`Поговорить`}</button>
+    <button class="wide" data-act="close">${L`Закрыть`}</button>`;
 }
 
 // ===== Ненавязчивая подсказка: «шейху есть что сказать» =====

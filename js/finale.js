@@ -353,14 +353,14 @@ function showFinaleUI(mode) {
   if (!mode) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   if (mode === 'play') {
-    box.innerHTML = `<button class="ghost finale-skip" data-fin="skip">Пропустить ✕</button>`;
+    box.innerHTML = `<button class="ghost finale-skip" data-fin="skip">${L`Пропустить ✕`}</button>`;
   } else {
     box.innerHTML = `<div class="finale-card">
-      <h2>Империя построена!</h2>
-      <p>Шейх Бекзодулы взял столицу, а пустыня поёт его песню. Маллах!</p>
+      <h2>${L`Империя построена!`}</h2>
+      <p>${L`Шейх Бекзодулы взял столицу, а пустыня поёт его песню. Маллах!`}</p>
       <div class="tbtns">
-        <button class="green" data-fin="again">↻ Ещё раз</button>
-        <button data-fin="skip">${finale.preview ? 'Вернуться в игру' : 'Продолжить править'}</button>
+        <button class="green" data-fin="again">${L`↻ Ещё раз`}</button>
+        <button data-fin="skip">${finale.preview ? L('Вернуться в игру') : L('Продолжить править')}</button>
       </div></div>`;
   }
 }
@@ -538,7 +538,7 @@ function lyricsStrip(t) {
   ctx.fillStyle = 'rgba(14,8,6,0.55)';
   ctx.fillRect(0, H - 22, W, 22);
   const a = clamp01(Math.min((t - line.t0 + 0.3) / 0.3, (line.t1 + 0.7 - t) / 0.4));
-  TXT.karaoke(line.text, W / 2, H - 11, prog, { size: 10, minPx: 14, alpha: a });
+  TXT.karaoke(L(line.text), W / 2, H - 11, prog, { size: 10, minPx: 14, alpha: a });
 }
 
 function drawFinale() {
@@ -563,8 +563,8 @@ function drawFinale() {
       R(x + 1, 200, 1, 5, '#1e0c18'); R(x + 8, 200, 1, 5, '#1e0c18');
     }
     const ta = clamp01(Math.min((t - 1) / 1.5, (B(5) - 0.6 - t) / 1));
-    TXT.text('ИМПЕРИЯ ШЕЙХА', W / 2, 70, { size: 26, color: '#ffd84a', alpha: ta, minPx: 26 });
-    TXT.text('Песня шейха Бекзодулы', W / 2, 96, { size: 10, color: '#fff4dc', alpha: ta, minPx: 14 });
+    TXT.text(L('ИМПЕРИЯ ШЕЙХА'), W / 2, 70, { size: 26, color: '#ffd84a', alpha: ta, minPx: 26 });
+    TXT.text(L('Песня шейха Бекзодулы'), W / 2, 96, { size: 10, color: '#fff4dc', alpha: ta, minPx: 14 });
   } else if (t < B(9)) {
     // 2. Шейх поёт у своего дворца
     const lt = t - B(5);
@@ -644,8 +644,8 @@ function drawFinale() {
     singingBust(W / 2 - 80, H - 176, 4, gt);
     if (lt < 0.05) { FX.confetti(); shakeScreen(4); finale.flash = 0.6; }
     const a = clamp01(lt / 0.4);
-    TXT.text('МАЛЛАХ!', W / 2, 34, { size: 28, color: '#ffd84a', alpha: a, minPx: 28 });
-    if (finale.ended) TXT.text('Конец', W / 2, 62, { size: 11, color: '#fff4dc', minPx: 15 });
+    TXT.text(L('МАЛЛАХ!'), W / 2, 34, { size: 28, color: '#ffd84a', alpha: a, minPx: 28 });
+    if (finale.ended) TXT.text(L('Конец'), W / 2, 62, { size: 11, color: '#fff4dc', minPx: 15 });
   }
 
   // частицы, салют, вспышка

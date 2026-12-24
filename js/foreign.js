@@ -16,37 +16,41 @@ function payTribute() { S.usd = Math.max(0, S.usd - ui.pay); }
 const FOREIGN_EVENTS = {
   hello: {
     pay: 0.15, title: 'Нас заметили из-за океана',
-    text: () => `«Хеллоу! Мы — ${FOREIGN.name}. Наш спутник увидел у вас слишком много нефти. Это тревожит нашу демократию и наши грузовики».`,
-    a: { label: () => `Подарить на дружбу $${fmt(ui.pay)}`, hint: 'Мир на 10 минут', run() { payTribute(); S.foreign.peace = PEACE_TIME; toast('Дружба куплена. Чек не выдали.'); } },
-    b: { label: () => 'Нефть наша!', hint: 'Скоро высадится десант', run() { landing(45); } },
+    text: () => L`«Хеллоу! Мы — ${FOREIGN.name}. Наш спутник увидел у вас слишком много нефти. Это тревожит нашу демократию и наши грузовики».`,
+    a: { label: () => L`Подарить на дружбу $${fmt(ui.pay)}`, hint: 'Мир на 10 минут', run() { payTribute(); S.foreign.peace = PEACE_TIME; toast(L('Дружба куплена. Чек не выдали.')); } },
+    b: { label: () => L('Нефть наша!'), hint: 'Скоро высадится десант', run() { landing(45); } },
   },
   deal: {
     title: 'Выгодный контракт',
-    text: () => '«Мы купим вашу нефть дороже рынка! Мелкий шрифт читать не надо, он про то, где мы поставим базу».',
-    a: { label: () => 'Подписать', hint: 'Цена нефти ×1,5 на 2 минуты, потом десант', run() { setBoost('price', 1.5, 120); landing(150); toast('Контракт подписан: нефть дороже в полтора раза!'); } },
-    b: { label: () => 'Отказаться', hint: 'Ничего не случится', run() { toast('Генерал обиделся и съел контракт.'); } },
+    text: () => L('«Мы купим вашу нефть дороже рынка! Мелкий шрифт читать не надо, он про то, где мы поставим базу».'),
+    a: { label: () => L('Подписать'), hint: 'Цена нефти ×1,5 на 2 минуты, потом десант', run() { setBoost('price', 1.5, 120); landing(150); toast(L('Контракт подписан: нефть дороже в полтора раза!')); } },
+    b: { label: () => L('Отказаться'), hint: 'Ничего не случится', run() { toast(L('Генерал обиделся и съел контракт.')); } },
   },
   sanctions: {
     pay: 0.08, title: 'Санкции!',
-    text: () => '«Вы продаёте нефть без нашего кетчупа. Это нарушение. Вводим санкции, пока не извинитесь деньгами».',
-    a: { label: () => `Извиниться за $${fmt(ui.pay)}`, hint: 'Санкций не будет', run() { payTribute(); toast('Извинения приняты и пересчитаны.'); } },
-    b: { label: () => 'Терпеть', hint: 'Цена нефти −30% на 2 минуты', run() { setBoost('price', 0.7, 120); toast('Санкции: нефть дешевле на 30%.'); } },
+    text: () => L('«Вы продаёте нефть без нашего кетчупа. Это нарушение. Вводим санкции, пока не извинитесь деньгами».'),
+    a: { label: () => L`Извиниться за $${fmt(ui.pay)}`, hint: 'Санкций не будет', run() { payTribute(); toast(L('Извинения приняты и пересчитаны.')); } },
+    b: { label: () => L('Терпеть'), hint: 'Цена нефти −30% на 2 минуты', run() { setBoost('price', 0.7, 120); toast(L('Санкции: нефть дешевле на 30%.')); } },
   },
   defector: {
     pay: 0.06, title: 'Перебежчик',
-    text: () => 'Ночью в дворец постучал инженер из Гамбургерии. Он устал от фастфуда и предлагает чертежи новых насосов в обмен на плов и гонорар.',
-    a: { label: () => `Нанять за $${fmt(ui.pay)}`, hint: 'Добыча ×2 на 3 минуты', run() { payTribute(); setBoost('rate', 2, 180); toast('Инженер разогнал насосы: добыча ×2!'); } },
-    b: { label: () => 'Накормить и отпустить', hint: 'Мир на 3 минуты', run() { S.foreign.peace = Math.max(S.foreign.peace, 180); toast('Инженер рассказал дома, какой у шейха плов. Они задумались.'); } },
+    text: () => L('Ночью в дворец постучал инженер из Гамбургерии. Он устал от фастфуда и предлагает чертежи новых насосов в обмен на плов и гонорар.'),
+    a: { label: () => L`Нанять за $${fmt(ui.pay)}`, hint: 'Добыча ×2 на 3 минуты', run() { payTribute(); setBoost('rate', 2, 180); toast(L('Инженер разогнал насосы: добыча ×2!')); } },
+    b: { label: () => L('Накормить и отпустить'), hint: 'Мир на 3 минуты', run() { S.foreign.peace = Math.max(S.foreign.peace, 180); toast(L('Инженер рассказал дома, какой у шейха плов. Они задумались.')); } },
   },
   ultimatum: {
     pay: 0.12, title: 'Ультиматум',
-    text: () => '«Наши солдаты уже везут вам свободу. Она тяжёлая, поэтому на танках. Но можно договориться».',
-    a: { label: () => `Заплатить $${fmt(ui.pay)}`, hint: 'Мир на 10 минут', run() { payTribute(); S.foreign.peace = PEACE_TIME; toast('Танки развернулись. До следующего раза.'); } },
-    b: { label: () => 'Встретить как следует', hint: 'Десант, но награда за врагов выше', run() { landing(20); } },
+    text: () => L('«Наши солдаты уже везут вам свободу. Она тяжёлая, поэтому на танках. Но можно договориться».'),
+    a: { label: () => L`Заплатить $${fmt(ui.pay)}`, hint: 'Мир на 10 минут', run() { payTribute(); S.foreign.peace = PEACE_TIME; toast(L('Танки развернулись. До следующего раза.')); } },
+    b: { label: () => L('Встретить как следует'), hint: 'Десант, но награда за врагов выше', run() { landing(20); } },
   },
 };
 
-function landing(t) { S.foreign.landing = t; toast(`⚠ ${FOREIGN.short} готовит десант: примерно ${t} с`); }
+localize([FOREIGN], 'name', 'short');
+localize(FOREIGN_EVENTS, 'title');
+for (const ev of Object.values(FOREIGN_EVENTS)) localize([ev.a, ev.b], 'hint');
+
+function landing(t) { S.foreign.landing = t; toast(L`⚠ ${FOREIGN.short} готовит десант: примерно ${t} с`); }
 
 function foreignTick(dt) {
   const f = S.foreign;
@@ -98,8 +102,8 @@ function foreignStatus() {
   const f = S.foreign;
   if (!f.seen) return '';
   const p = S.boosts.price, r = S.boosts.rate, li = [];
-  li.push(f.landing > 0 ? `${FOREIGN.short}: десант через ${Math.ceil(f.landing)} с` : f.peace > 0 ? `${FOREIGN.short}: мир ещё ${Math.ceil(f.peace / 60)} мин` : `${FOREIGN.short}: следит за нефтью`);
-  if (p && p.t > 0) li.push(`Цена нефти ×${String(p.k).replace('.', ',')}: ещё ${Math.ceil(p.t)} с`);
-  if (r && r.t > 0) li.push(`Добыча ×${r.k}: ещё ${Math.ceil(r.t)} с`);
+  li.push(f.landing > 0 ? L`${FOREIGN.short}: десант через ${Math.ceil(f.landing)} с` : f.peace > 0 ? L`${FOREIGN.short}: мир ещё ${Math.ceil(f.peace / 60)} мин` : L`${FOREIGN.short}: следит за нефтью`);
+  if (p && p.t > 0) li.push(L`Цена нефти ×${decimal(p.k)}: ещё ${Math.ceil(p.t)} с`);
+  if (r && r.t > 0) li.push(L`Добыча ×${r.k}: ещё ${Math.ceil(r.t)} с`);
   return li.map(x => `<li>${x}</li>`).join('');
 }

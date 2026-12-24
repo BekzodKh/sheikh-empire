@@ -4,17 +4,18 @@
 const HELPERS = {
   collector: { name: 'Сборщик Юсуф', cost: 5000, g: 2.4,
     desc: 'Сам объезжает вышки и собирает нефть.',
-    lock: () => palaceLvl() < 2 && 'Нужен дворец 2 ур.',
-    effect: l => `раз в ${collectorGap(l)} с, добыча +${Math.round((l - 1) * 10)}%` },
+    lock: () => palaceLvl() < 2 && L('Нужен дворец 2 ур.'),
+    effect: l => L`раз в ${collectorGap(l)} с, добыча +${Math.round((l - 1) * 10)}%` },
   broker: { name: 'Брокер Карим', cost: 12000, g: 2.5,
     desc: 'Продаёт нефть, когда цена не ниже заданной или хранилища почти полны.',
-    lock: () => bestLvl('exchange') < 2 && 'Нужна биржа 2 ур.',
-    effect: l => `цена продажи +${Math.round((l - 1) * 5)}%` },
+    lock: () => bestLvl('exchange') < 2 && L('Нужна биржа 2 ур.'),
+    effect: l => L`цена продажи +${Math.round((l - 1) * 5)}%` },
   general: { name: 'Генерал Фарух', cost: 45000, g: 2.6,
     desc: 'Каждые 3 минуты сам грабит лучшую из побеждённых баз. Армия при этом не гибнет.',
-    lock: () => (palaceLvl() < 3 && 'Нужен дворец 3 ур.') || (!bestBeaten() && 'Сначала победи в походе'),
-    effect: l => `привозит ${Math.round(generalShare(l) * 100)}% обычной добычи` },
+    lock: () => (palaceLvl() < 3 && L('Нужен дворец 3 ур.')) || (!bestBeaten() && L('Сначала победи в походе')),
+    effect: l => L`привозит ${Math.round(generalShare(l) * 100)}% обычной добычи` },
 };
+localize(HELPERS, 'name', 'desc');
 const GENERAL_GAP = 180;
 const OFFLINE_MAX = 8 * 3600;     // дольше 8 часов без хозяина никто не работает
 const OFFLINE_SHARE = 0.4;        // брокер без присмотра успевает продать 40% добычи
@@ -24,7 +25,7 @@ function newHelpers() { return { collector: 0, broker: 0, general: 0, minPrice: 
 function helperCost(k) { return nice(HELPERS[k].cost * Math.pow(HELPERS[k].g, S.helpers[k])); }
 function helperReason(k) {
   if (!S.helpers[k]) { const l = HELPERS[k].lock(); if (l) return l; }
-  return S.usd < helperCost(k) ? 'Мало $' : null;
+  return S.usd < helperCost(k) ? L('Мало $') : null;
 }
 function hireHelper(k) {
   const r = helperReason(k);
@@ -32,7 +33,7 @@ function hireHelper(k) {
   S.usd -= helperCost(k);
   S.helpers[k]++;
   sfx('ready');
-  toast(S.helpers[k] === 1 ? `${HELPERS[k].name} принят на службу!` : `${HELPERS[k].name}: теперь ${S.helpers[k]} ур.`);
+  toast(S.helpers[k] === 1 ? L`${HELPERS[k].name} принят на службу!` : L`${HELPERS[k].name}: теперь ${S.helpers[k]} ур.`);
 }
 
 function collectorGap(l) { return Math.max(3, 14 - 2 * l); }
@@ -70,7 +71,7 @@ function helpersTick(dt) {
         const usd = Math.round(tg.loot.usd * k), oil = Math.min(Math.round(tg.loot.oil * k), Math.max(0, Math.floor(oilCap() - S.oil)));
         S.usd += usd; S.oil += oil;
         sfx('cash');
-        toast(`🎖 ${HELPERS.general.name} вернулся: ${tg.name}, +$${fmt(usd)}${oil ? ` и ${fmt(oil)} бар.` : ''}`);
+        toast(L`🎖 ${HELPERS.general.name} вернулся: ${tg.name}, +$${fmt(usd)}${oil ? ` ${L`и ${fmt(oil)} бар.`}` : ''}`);
       }
     }
   }
@@ -99,30 +100,30 @@ function offlineIncome(sec) {
 // ===== HTML =====
 function helpersHTML() {
   const h = S.helpers;
-  return `<h3>Помощники</h3>` + Object.entries(HELPERS).map(([k, H]) => {
+  return `<h3>${L`Помощники`}</h3>` + Object.entries(HELPERS).map(([k, H]) => {
     const l = h[k], r = helperReason(k), locked = !l && H.lock();
     let extra = '';
-    if (l && k === 'broker') extra = `<div class="hrow"><button data-act="broker:-">−</button><span>продавать от <b>$${h.minPrice}</b></span><button data-act="broker:+">+</button>
-      <button class="ghost" data-act="broker:t">${h.brokerOn ? 'Пауза' : 'Включить'}</button></div>`;
-    if (l && k === 'general') extra = `<div class="hrow"><span>${h.generalOn ? `следующий поход через ${Math.max(1, Math.ceil(h.gT / 60))} мин` : 'отдыхает'}</span>
-      <button class="ghost" data-act="general:t">${h.generalOn ? 'Пауза' : 'Включить'}</button></div>`;
+    if (l && k === 'broker') extra = `<div class="hrow"><button data-act="broker:-">−</button><span>${L`продавать от <b>$${h.minPrice}</b>`}</span><button data-act="broker:+">+</button>
+      <button class="ghost" data-act="broker:t">${h.brokerOn ? L('Пауза') : L('Включить')}</button></div>`;
+    if (l && k === 'general') extra = `<div class="hrow"><span>${h.generalOn ? L`следующий поход через ${Math.max(1, Math.ceil(h.gT / 60))} мин` : L('отдыхает')}</span>
+      <button class="ghost" data-act="general:t">${h.generalOn ? L('Пауза') : L('Включить')}</button></div>`;
     return `<div class="helper ${locked ? 'locked' : ''}"><img class="px" src="${ui.icons[k]}" alt="">
-      <div class="ui"><b>${H.name}${l ? ` · ${l} ур.` : ''}</b><small>${l ? H.effect(l) : H.desc}</small>
+      <div class="ui"><b>${H.name}${l ? ` ${L`· ${l} ур.`}` : ''}</b><small>${l ? H.effect(l) : H.desc}</small>
       ${extra}
-      ${locked ? `<small class="why">${locked}</small>` : `<button data-act="hire:${k}" ${r ? 'disabled' : ''}>${l ? 'Повысить' : 'Нанять'}: $${fmt(helperCost(k))}</button>`}</div></div>`;
+      ${locked ? `<small class="why">${locked}</small>` : `<button data-act="hire:${k}" ${r ? 'disabled' : ''}>${l ? L('Повысить') : L('Нанять')}: $${fmt(helperCost(k))}</button>`}</div></div>`;
   }).join('');
 }
 
 function offlineHTML() {
   const o = ui.offline;
   const h = Math.floor(o.sec / 3600), m = Math.round(o.sec % 3600 / 60);
-  const tip = !S.helpers.collector ? 'Найми сборщика, и нефть будет попадать в хранилища без тебя.'
-    : !S.helpers.broker ? 'Найми брокера, и он будет продавать нефть, пока тебя нет.' : 'Помощники работают без тебя до 8 часов подряд.';
+  const tip = !S.helpers.collector ? L('Найми сборщика, и нефть будет попадать в хранилища без тебя.')
+    : !S.helpers.broker ? L('Найми брокера, и он будет продавать нефть, пока тебя нет.') : L('Помощники работают без тебя до 8 часов подряд.');
   return `<div class="tmodal"><div class="tcard">
-    <h2>С возвращением, шейх!</h2>
-    <p>Тебя не было ${h ? h + ' ч ' : ''}${m} мин. За это время:</p>
-    <ul class="stats">${o.usd > 0 ? `<li>Заработано: <b>$${fmt(o.usd)}</b></li>` : ''}${o.oil > 0 ? `<li>В хранилища добавилось: <b>${fmt(o.oil)} бар.</b></li>` : ''}
-      <li>Ждёт у вышек: <b>${fmt(o.wells)} бар.</b></li></ul>
+    <h2>${L`С возвращением, шейх!`}</h2>
+    <p>${L`Тебя не было ${h ? h + L(' ч ') : ''}${m} мин. За это время:`}</p>
+    <ul class="stats">${o.usd > 0 ? `<li>${L`Заработано: <b>$${fmt(o.usd)}</b>`}</li>` : ''}${o.oil > 0 ? `<li>${L`В хранилища добавилось: <b>${fmt(o.oil)} бар.</b>`}</li>` : ''}
+      <li>${L`Ждёт у вышек: <b>${fmt(o.wells)} бар.</b>`}</li></ul>
     <p class="tip">${tip}</p>
-    <button class="wide" data-act="closeov">За работу</button></div></div>`;
+    <button class="wide" data-act="closeov">${L`За работу`}</button></div></div>`;
 }

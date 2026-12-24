@@ -7,9 +7,9 @@ const battle = {
 };
 
 function warReason() {
-  if (readyCount('barracks') === 0) return 'Нужны казармы';
-  if (!S.units.length) return 'Нет войск';
-  if (raid.active) return 'Идёт набег';
+  if (readyCount('barracks') === 0) return L('Нужны казармы');
+  if (!S.units.length) return L('Нет войск');
+  if (raid.active) return L('Идёт набег');
   return null;
 }
 
@@ -32,8 +32,8 @@ function makeTarget(chain, n) {
   const names = burger ? BURGER_NAMES : RIVAL_NAMES, round = Math.floor((n - 1) / names.length);
   return {
     id: chain + n, chain, prev: n > 1 ? chain + (n - 1) : burger ? null : 'capital',
-    name: names[(n - 1) % names.length] + (round ? ' ' + (round + 1) : ''),
-    desc: burger ? 'Заморская база под полосатым флагом. Охрана дорогая, котлеты сочные.' : 'Соперник услышал о твоей победе и вооружился до зубов.',
+    get name() { return L(names[(n - 1) % names.length]) + (round ? ' ' + (round + 1) : ''); },
+    get desc() { return burger ? L('Заморская база под полосатым флагом. Охрана дорогая, котлеты сочные.') : L('Соперник услышал о твоей победе и вооружился до зубов.'); },
     diff: Math.min(5, burger ? 3 + n : 5), hq: n % 3 === 1 ? 'exchange' : n % 3 === 2 ? 'garage' : 'palace', lvl: 3, seed: (burger ? 500 : 50) + n * 17,
     era: Math.max(burger ? 2 : 1, era), faction: burger ? 'burger' : null,
     build: { derrick: 2, storage: 2, barracks: 1, tower: 4 },
@@ -111,7 +111,7 @@ function genBase(tg) {
 function startBattle(id) {
   const i = TARGETS.findIndex(t => t.id === id);
   const tg = TARGETS[i], st = targetState(i), reason = warReason();
-  if (reason || st.locked || st.cd > 0) { fail(reason || 'Эта цель пока недоступна'); return; }
+  if (reason || st.locked || st.cd > 0) { fail(reason || L('Эта цель пока недоступна')); return; }
 
   battle.target = tg;
   battle.buildings = genBase(tg);
@@ -141,7 +141,7 @@ function startBattle(id) {
   game.mode = 'battle';
   ui.overlay = null; ui.selected = null; ui.buildType = null;
   sfx('horn');
-  toast(`Бой: ${tg.name}. Высаживай войска вне красной зоны!`);
+  toast(L`Бой: ${tg.name}. Высаживай войска вне красной зоны!`);
   refreshUI();
 }
 
@@ -216,8 +216,8 @@ function deployAt(x, y) {
 function battleClick() {
   if (battle.result) return;
   const r = deployAt(mouse.x, mouse.y);
-  if (r === 'forbid') fail('Сюда нельзя: слишком близко к вражеской базе');
-  else if (r === 'empty') fail('Все войска уже в бою');
+  if (r === 'forbid') fail(L('Сюда нельзя: слишком близко к вражеской базе'));
+  else if (r === 'empty') fail(L('Все войска уже в бою'));
   battle.deployT = 0.3;
   renderBuildBar(true);
 }
@@ -313,56 +313,56 @@ function warmapHTML() {
   const cards = visibleTargets().map(tg => {
     const i = TARGETS.indexOf(tg);
     const st = targetState(i), loot = targetLoot(tg);
-    const btn = st.locked ? `Сначала: ${TARGETS.find(t => t.id === tg.prev).name}` : st.cd ? `Восстанавливается: ${st.cd} с` : reason || 'Атаковать';
+    const btn = st.locked ? L`Сначала: ${TARGETS.find(t => t.id === tg.prev).name}` : st.cd ? L`Восстанавливается: ${st.cd} с` : reason || L('Атаковать');
     const dis = st.locked || st.cd > 0 || !!reason;
     return `<div class="target ${st.locked ? 'locked' : ''} ${tg.faction || ''}">
       <div class="tn"><b>${tg.name}</b><span class="stars">${starsText(st.stars)}</span></div>
       <div class="td">${tg.desc}</div>
-      <div class="tl">Сложность: ${'⚔'.repeat(tg.diff)} · добыча до $${fmt(loot.usd)} и ${fmt(loot.oil)} бар.${loot.repeat ? ' (база уже разграблена)' : ''}<br>
-        Сила врага: <b>${fmt(tg.army)}</b> · сила твоей армии: <b class="${have >= tg.army ? 'up' : 'down'}">${fmt(have)}</b></div>
+      <div class="tl">${L`Сложность: ${'⚔'.repeat(tg.diff)} · добыча до $${fmt(loot.usd)} и ${fmt(loot.oil)} бар.${loot.repeat ? L(' (база уже разграблена)') : ''}<br>
+        Сила врага: <b>${fmt(tg.army)}</b> · сила твоей армии: <b class="${have >= tg.army ? 'up' : 'down'}">${fmt(have)}</b>`}</div>
       <button data-act="attack:${tg.id}" ${dis ? 'disabled' : ''}>${btn}</button>
     </div>`;
   }).join('');
   return `<div class="tmodal"><div class="tcard wide">
-    <h2>Карта походов</h2>
-    <p class="desc">Отправь армию на вражескую базу. Чем больше разрушишь, тем больше добычи.
+    <h2>${L`Карта походов`}</h2>
+    <p class="desc">${L`Отправь армию на вражескую базу. Чем больше разрушишь, тем больше добычи.
       Звёзды: ★ за половину базы, ★ за главное здание, ★ за всё до основания. Погибшие бойцы не вернутся.
-      Сила армии растёт с числом бойцов и с уровнем казарм и автобазы.</p>
-    <div class="armyline"><b>Твоя армия:</b> ${armySummary()}</div>
+      Сила армии растёт с числом бойцов и с уровнем казарм и автобазы.`}</p>
+    <div class="armyline">${L`<b>Твоя армия:</b> ${armySummary()}`}</div>
     <div class="targets">${cards}</div>
-    <button class="ghost wide" data-act="closeov">Закрыть</button>
+    <button class="ghost wide" data-act="closeov">${L`Закрыть`}</button>
   </div></div>`;
 }
 
 function resultHTML() {
   const r = battle.result;
-  const lost = Object.entries(r.lost).map(([k, n]) => `${unitName(k)} ×${n}`).join(', ') || 'нет';
+  const lost = Object.entries(r.lost).map(([k, n]) => `${unitName(k)} ×${n}`).join(', ') || L('нет');
   return `<div class="tmodal"><div class="tcard">
-    <h2>${r.stars ? 'Победа!' : 'Поражение'}</h2>
+    <h2>${r.stars ? L('Победа!') : L('Поражение')}</h2>
     <div class="bigstars">${starsText(r.stars)}</div>
     <ul class="stats">
-      <li>Разрушено: ${Math.round(r.pct * 100)}%</li>
-      <li>Добыча: $${fmt(r.usd)} и ${fmt(r.oil)} бар. нефти</li>
-      ${r.oilLost ? `<li class="why">Не хватило места для ${fmt(r.oilLost)} бар. нефти</li>` : ''}
-      <li>Потери: ${lost}</li>
+      <li>${L`Разрушено: ${Math.round(r.pct * 100)}%`}</li>
+      <li>${L`Добыча: $${fmt(r.usd)} и ${fmt(r.oil)} бар. нефти`}</li>
+      ${r.oilLost ? `<li class="why">${L`Не хватило места для ${fmt(r.oilLost)} бар. нефти`}</li>` : ''}
+      <li>${L`Потери: ${lost}`}</li>
     </ul>
-    <button class="wide" data-act="home">Вернуться домой</button>
+    <button class="wide" data-act="home">${L`Вернуться домой`}</button>
   </div></div>`;
 }
 
 function battlePanelHTML() {
   const tg = battle.target, { pct, stars } = battleProgress();
-  return `<h2>Бой: ${tg.name}</h2>
-    <div class="status">Осталось ${Math.max(0, Math.ceil(battle.time))} с</div>
+  return `<h2>${L`Бой: ${tg.name}`}</h2>
+    <div class="status">${L`Осталось ${Math.max(0, Math.ceil(battle.time))} с`}</div>
     <div class="bigstars small">${starsText(stars)}</div>
     <div class="prog"><div style="width:${Math.round(pct * 100)}%"></div></div>
     <ul class="stats">
-      <li>Разрушено: ${Math.round(pct * 100)}%</li>
-      <li>Твоих бойцов в бою: ${battle.attackers.filter(alive).length}</li>
-      <li>В резерве: ${reserveCount()}</li>
-      <li>Защитников базы: ${battle.enemies.filter(alive).length}</li>
+      <li>${L`Разрушено: ${Math.round(pct * 100)}%`}</li>
+      <li>${L`Твоих бойцов в бою: ${battle.attackers.filter(alive).length}`}</li>
+      <li>${L`В резерве: ${reserveCount()}`}</li>
+      <li>${L`Защитников базы: ${battle.enemies.filter(alive).length}`}</li>
     </ul>
-    <p class="tip">Выбери отряд внизу и кликай по песку вне красной зоны — или зажми кнопку мыши, чтобы высаживать очередью.
-      Бойцы сами атакуют ближайшие цели. Танки идут прямо на здания.</p>
-    ${battle.result ? '' : '<button class="danger wide" data-act="retreat">Завершить бой</button>'}`;
+    <p class="tip">${L`Выбери отряд внизу и кликай по песку вне красной зоны — или зажми кнопку мыши, чтобы высаживать очередью.
+      Бойцы сами атакуют ближайшие цели. Танки идут прямо на здания.`}</p>
+    ${battle.result ? '' : `<button class="danger wide" data-act="retreat">${L`Завершить бой`}</button>`}`;
 }

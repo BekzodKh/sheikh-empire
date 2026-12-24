@@ -95,6 +95,7 @@ const ERAS = [
     need: [['palace', 11, 1], ['exchange', 11, 1], ['derrick', 11, 6], ['barracks', 10, 1], ['garage', 10, 1]],
     text: 'Нефть качают прямо из времени, город светится так, что его видно с Луны. Верблюд вернулся. Теперь он с реактивным двигателем.' },
 ];
+localize(ERAS, 'year', 'name', 'text');
 const SPACE_NAMES = ['Лунный эмират', 'Марсианский оазис', 'Эмират колец Сатурна', 'Галактическая биржа'];
 const LAST_LOOK = ERAS.length - 1;     // дальше внешний вид тот же, меняются цвета неона
 
@@ -104,10 +105,10 @@ function eraInfo(i) {
   const k = i - LAST_LOOK, pl = 11 + 5 * k;
   const year = 2100 + 100 * k;
   return {
-    year: year + '-е', short: String(year),
-    name: SPACE_NAMES[k - 1] || `Звёздная эра ${k - SPACE_NAMES.length}`,
+    year: L`${year}-е`, short: String(year),
+    name: L(SPACE_NAMES[k - 1] || '') || L`Звёздная эра ${k - SPACE_NAMES.length}`,
     need: [['palace', pl, 1], ['exchange', pl, 1], ['derrick', pl, 6], ['barracks', pl - 1, 1], ['garage', pl - 1, 1]],
-    text: 'Шейх воткнул флаг ещё дальше прежнего. Нефти там не было, но он уже договорился.',
+    text: L('Шейх воткнул флаг ещё дальше прежнего. Нефти там не было, но он уже договорился.'),
   };
 }
 const eraLook = i => Math.min(i, LAST_LOOK);

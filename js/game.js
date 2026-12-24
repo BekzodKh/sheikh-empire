@@ -475,6 +475,7 @@ function loop(now) {
 initWorld();
 if (!loadGame()) newGame();
 TXT.init();
+initLang();
 initUI();
 ensureExchangeFunds();
 initTutorial();

@@ -180,10 +180,10 @@ function eraHTML() {
     <div class="years"><s>${prev.year}</s><i>→</i><b>${e.year}</b></div>
     <canvas class="px scene" data-scene="era" width="${SCENE_W}" height="${SCENE_H}"></canvas>
     <h2>${e.name}</h2><p>${e.text}</p>
-    <ul class="stats"><li>Цена нефти: <b>+${Math.round((ERA_BONUS - 1) * 100)}%</b> навсегда</li>
-      <li>Подарок казне: <b>$${fmt(eraGift(S.era))}</b></li>
-      <li>Здания и армия обновились. Враги тоже.</li></ul>
-    <button class="green wide" data-act="closeov">Маллах! Вперёд</button></div></div>`;
+    <ul class="stats"><li>${L`Цена нефти: <b>+${Math.round((ERA_BONUS - 1) * 100)}%</b> навсегда`}</li>
+      <li>${L`Подарок казне: <b>$${fmt(eraGift(S.era))}</b>`}</li>
+      <li>${L`Здания и армия обновились. Враги тоже.`}</li></ul>
+    <button class="green wide" data-act="closeov">${L`Маллах! Вперёд`}</button></div></div>`;
 }
 
 // ===== Жизнь на карте: машины, самолёты, летающие такси =====

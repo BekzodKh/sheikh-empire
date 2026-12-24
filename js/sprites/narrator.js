@@ -23,7 +23,7 @@ function inKeffiyeh(x, y) {
 
 // Сделать, чтобы сказал фразу: рот двигается примерно столько, сколько звучит голос
 function narrSay(text) {
-  const v = (text.match(/[аоуиеыяюёэ]/gi) || []).length;
+  const v = (text.match(/[аоуиеыяюёэaeiouyıöü]/gi) || []).length;
   narr.talk = Math.min(4, 0.6 + v * 0.11);
   sheikhVoice(text);
 }

@@ -17,14 +17,14 @@ function raidTick(dt) {
   if (S.war.raidNext <= 15 && !raid.warned) {
     raid.warned = true;
     sfx('horn');
-    toast('⚠ Разведчики заметили разбойников! Набег через 15 секунд.');
+    toast(L('⚠ Разведчики заметили разбойников! Набег через 15 секунд.'));
   }
   if (S.war.raidNext <= 0) startRaid();
 }
 
 // кто нападает: разбойники или заморский десант (faction = 'burger')
-const foeWord = () => raid.faction ? 'десантников' : 'разбойников';
-const foeWho = () => raid.faction ? 'Десантники' : 'Разбойники';
+const foeWord = () => raid.faction ? L('десантников') : L('разбойников');
+const foeWho = () => raid.faction ? L('Десантники') : L('Разбойники');
 
 function startRaid(faction = null) {
   const pl = palaceLvl();
@@ -58,8 +58,9 @@ function startRaid(faction = null) {
   if (!faction) S.war.raidCount++;
   for (const u of S.units) { arm(u); u.target = null; }
   sfx('drums');
-  toast(`⚔ ${faction ? 'Десант Гамбургерии' : 'Набег'}! ${kinds.length} ${foeWord()} идут на базу` +
-    (saboteurs ? `, среди них диверсанты (${saboteurs}) — береги вышки!` : ''));
+  const who = faction ? L('Десант Гамбургерии') : L('Набег');
+  toast(saboteurs ? L`⚔ ${who}! ${kinds.length} ${foeWord()} идут на базу, среди них диверсанты (${saboteurs}) — береги вышки!`
+    : L`⚔ ${who}! ${kinds.length} ${foeWord()} идут на базу`);
 }
 
 function onRaiderDeath(r) {
@@ -195,7 +196,7 @@ function breakDerrick(b) {
   b.repairing = false;
   const cx = (b.x + 1) * TILE, cy = (b.y + 1) * TILE;
   sfx('explode'); shakeScreen(3); FX.explosion(cx, cy);
-  floatText(cx, b.y * TILE, 'Вышка сломана!', '#ff6a5a');
+  floatText(cx, b.y * TILE, L('Вышка сломана!'), '#ff6a5a');
 }
 
 function endRaid() {
@@ -212,17 +213,17 @@ function endRaid() {
   let msg;
   if (repelled) {
     S.war.defended++;
-    msg = `🛡 Набег отбит! Побеждено ${foeWord()}: ${raid.killed}, награда $${fmt(raid.bounty)}`;
+    msg = L`🛡 Набег отбит! Побеждено ${foeWord()}: ${raid.killed}, награда $${fmt(raid.bounty)}`;
   } else if (!damage) {
-    msg = foeWho() + ' ничего не нашли и ушли. Набег не засчитан как отбитый — их никто не остановил';
+    msg = L`${foeWho()} ничего не нашли и ушли. Набег не засчитан как отбитый — их никто не остановил`;
   } else {
     const parts = [];
-    if (oil) parts.push(`унесли ${fmt(oil)} бар. нефти`);
-    if (cash) parts.push(`украли $${fmt(cash)}`);
-    if (sab) parts.push(`сломали вышек: ${sab}`);
-    msg = `${foeWho()} ${parts.join(', ')}. Побеждено: ${raid.killed}`;
+    if (oil) parts.push(L`унесли ${fmt(oil)} бар. нефти`);
+    if (cash) parts.push(L`украли $${fmt(cash)}`);
+    if (sab) parts.push(L`сломали вышек: ${sab}`);
+    msg = L`${foeWho()} ${parts.join(', ')}. Побеждено: ${raid.killed}`;
   }
-  if (raid.lost) msg += `. Потери: ${raid.lost}`;
+  if (raid.lost) msg += L`. Потери: ${raid.lost}`;
   sfx(repelled ? 'goal' : 'error');
   toast(msg);
 }
