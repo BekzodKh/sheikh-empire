@@ -20,6 +20,12 @@ function targetState(i) {
   return { locked, cd, stars: S.war.stars[tg.id] || 0 };
 }
 
+// Полная добыча — только за первую победу, потом база уже разграблена
+function targetLoot(tg) {
+  const k = (S.war.stars[tg.id] || 0) >= 1 ? REPEAT_LOOT : 1;
+  return { usd: Math.round(tg.loot.usd * k), oil: Math.round(tg.loot.oil * k), repeat: k < 1 };
+}
+
 function starsText(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
 function reserveCount() { return Object.values(battle.reserve).reduce((s, a) => s + a.length, 0); }
 
@@ -73,7 +79,7 @@ function startBattle(id) {
     for (let k = 0; k < count; k++) {
       const x = hq.px + hq.pw / 2 + (Math.random() * 2 - 1) * 50;
       const y = Math.min(H - 8, hq.py + hq.ph + 6 + (Math.random() * 2 - 1) * 30);
-      const e = makeFighter('enemy', kind, x, y);
+      const e = makeFighter('enemy', kind, x, y, undefined, tg.power);
       e.hx = x; e.hy = y;
       battle.enemies.push(e);
     }
@@ -111,8 +117,9 @@ function endBattle(reason) {
   if (battle.result) return;
   const tg = battle.target;
   const { pct, stars } = battleProgress();
-  const usd = Math.floor(tg.loot.usd * pct);
-  const oilRaw = Math.floor(tg.loot.oil * pct);
+  const loot = targetLoot(tg);
+  const usd = Math.floor(loot.usd * pct);
+  const oilRaw = Math.floor(loot.oil * pct);
   const oil = Math.max(0, Math.min(oilRaw, Math.floor(oilCap() - S.oil)));
   S.usd += usd;
   S.oil += oil;
@@ -259,14 +266,16 @@ function drawEnemyBuilding(b, t) {
 // ===== HTML окон =====
 function warmapHTML() {
   const reason = warReason();
+  const have = S.units.reduce((s, u) => s + UNITS[u.type].space, 0);
   const cards = TARGETS.map((tg, i) => {
-    const st = targetState(i);
+    const st = targetState(i), loot = targetLoot(tg);
     const btn = st.locked ? `Сначала: ${TARGETS[i - 1].name}` : st.cd ? `Восстанавливается: ${st.cd} с` : reason || 'Атаковать';
     const dis = st.locked || st.cd > 0 || !!reason;
     return `<div class="target ${st.locked ? 'locked' : ''}">
       <div class="tn"><b>${tg.name}</b><span class="stars">${starsText(st.stars)}</span></div>
       <div class="td">${tg.desc}</div>
-      <div class="tl">Сложность: ${'⚔'.repeat(tg.diff)} · добыча до $${fmt(tg.loot.usd)} и ${fmt(tg.loot.oil)} бар.</div>
+      <div class="tl">Сложность: ${'⚔'.repeat(tg.diff)} · добыча до $${fmt(loot.usd)} и ${fmt(loot.oil)} бар.${loot.repeat ? ' (база уже разграблена)' : ''}<br>
+        Нужна армия: от ${tg.army} мест, у тебя ${have}</div>
       <button data-act="attack:${tg.id}" ${dis ? 'disabled' : ''}>${btn}</button>
     </div>`;
   }).join('');

@@ -15,7 +15,8 @@ function newGame() {
   };
   for (let i = 0; i < 80; i++) marketStep(true);
   addBuilding('palace', 12, 6, true);
-  addBuilding('derrick', 8, 6, true);
+  // немного нефти сразу, чтобы в обучении было что собрать
+  addBuilding('derrick', 8, 6, true).buffer = 10;
 }
 
 function newWar() { return { stars: {}, cooldown: {}, raidNext: RAID_FIRST, raidCount: 0, defended: 0 }; }
@@ -168,7 +169,7 @@ function sellOil(n) {
 
 function buyOil(n) {
   if (!bestExchange()) { fail('Сначала построй биржу'); return; }
-  const unit = S.price * (1 + exchangeFee());
+  const unit = S.price * (1 + exchangeFee() + BUY_MARKUP);
   n = Math.min(n, Math.floor(oilCap() - S.oil), Math.floor(S.usd / unit));
   if (n <= 0) { fail('Нет места или денег'); return; }
   const cost = Math.ceil(n * unit);

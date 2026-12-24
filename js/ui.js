@@ -261,7 +261,7 @@ function typeBlock(b) {
       return (b.broken ? `<div class="broken">🔥 Вышку сломали диверсанты — она не качает нефть.
           ${b.repairing ? `Ремонт: ${Math.ceil(b.brokenT)} с` : `Починится сама через ${Math.ceil(b.brokenT)} с.`}</div>
           ${b.repairing ? '' : `<button class="wide" data-act="repair" ${S.usd < repairCost(b) ? 'disabled' : ''}>Починить за $${fmt(repairCost(b))} (${REPAIR_TIME} с)</button>`}` : '') +
-        `<ul class="stats"><li>Добыча: ${DERRICK_RATE[l]} бар./с</li>
+        `<ul class="stats"><li>Добыча: ${Math.round(DERRICK_RATE[l] * 60)} бар./мин</li>
         <li>Накоплено: ${Math.floor(b.buffer)} / ${DERRICK_BUFFER[l]}</li></ul>
         <button class="green wide" data-act="collect" ${b.buffer < 1 ? 'disabled' : ''}>Собрать ${Math.floor(b.buffer)} бар.</button>`;
     case 'tower':
@@ -275,7 +275,7 @@ function typeBlock(b) {
       const all = Math.floor(Math.floor(S.oil) * S.price * (1 - fee));
       return `<div class="price">$${S.price.toFixed(2)} <span class="${tr >= 0 ? 'up' : 'down'}">${tr >= 0 ? '▲' : '▼'} ${Math.abs(tr).toFixed(2)}</span></div>
         <canvas id="chart" width="240" height="80"></canvas>
-        <ul class="stats"><li>Комиссия: ${(fee * 100).toFixed(0)}%</li><li>Нефть: ${fmt(S.oil)} бар.</li></ul>
+        <ul class="stats"><li>Комиссия: ${(fee * 100).toFixed(0)}%, при покупке ещё +${Math.round(BUY_MARKUP * 100)}%</li><li>Нефть: ${fmt(S.oil)} бар.</li></ul>
         <div class="grid">
           <button data-act="sell:10">Продать 10</button><button data-act="sell:100">Продать 100</button>
           <button class="green wide" data-act="sell:all">Продать всё ≈ $${fmt(all)}</button>

@@ -23,7 +23,8 @@ function raidTick(dt) {
 
 function startRaid() {
   const pl = palaceLvl();
-  const n = Math.min(12, 2 + pl + S.war.raidCount);
+  const n = Math.min(RAID_MAX[pl - 1], 2 + pl + S.war.raidCount);
+  const power = RAID_POWER[pl - 1];
   const gun = S.war.raidCount >= 1 ? Math.floor(n / 3) : 0;
   const saboteurs = S.war.raidCount >= 1 ? Math.max(1, Math.floor(n / 4)) : 0;
   const kinds = [];
@@ -35,7 +36,7 @@ function startRaid() {
   raid.raiders = kinds.map((k, i) => {
     const x = side < 0 ? -10 - i * 6 : W + 10 + i * 6;
     const y = Math.max(20, Math.min(H - 6, baseY + (Math.random() * 2 - 1) * 40));
-    const r = makeFighter('raid', k, x, y);
+    const r = makeFighter('raid', k, x, y, undefined, power);
     // первые разбойники-пехотинцы в отряде — диверсанты
     r.mode = k === 'bandit' && i < saboteurs ? 'sabotage' : 'steal';
     r.side = side; r.carry = 0; r.cash = 0; r.work = 0; r.goal = null;

@@ -7,11 +7,12 @@ const fx = { shots: [], puffs: [] };
 function statsOf(kind) { return UNITS[kind] || ENEMIES[kind]; }
 function alive(t) { return !!t && !t.dead && t.hp > 0; }
 
-function makeFighter(team, kind, x, y, ref) {
+// power усиливает врага: больше здоровья и урона
+function makeFighter(team, kind, x, y, ref, power = 1) {
   const s = statsOf(kind);
   return {
     team, kind, x, y, ref,
-    hp: s.hp, max: s.hp, dmg: s.dmg, range: s.range, rate: s.rate, speed: s.speed, heavy: !!s.heavy,
+    hp: Math.round(s.hp * power), max: Math.round(s.hp * power), dmg: s.dmg * power, range: s.range, rate: s.rate, speed: s.speed, heavy: !!s.heavy,
     cd: Math.random() * 0.6, target: null, retarget: 0, dir: x < W / 2 ? 1 : -1,
     anim: 0, moving: false, dead: false,
   };
