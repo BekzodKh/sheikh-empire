@@ -230,7 +230,7 @@ function economyUpdate(dt, offline) {
         const wasNew = b.state === 'building';
         b.state = 'ready'; b.timer = 0;
         if (!offline) { sfx('done'); FX.sparkle((b.x + BUILDINGS[b.type].w / 2) * TILE, b.y * TILE + 8); }
-        if (!offline) toast(`${BUILDINGS[b.type].name} ${wasNew ? 'построено' : 'улучшено до ' + b.lvl + ' ур.'}!`);
+        if (!offline) toast(`${BUILDINGS[b.type].name} ${(wasNew ? 'построен' : 'улучшен') + BUILDINGS[b.type].end}${wasNew ? '' : ' до ' + b.lvl + ' ур.'}!`);
       }
     }
     if (b.state === 'building') continue;
